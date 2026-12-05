@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.2.0 (5 December 2026): New models, workstations and an options menu
+
+- Stairs block furnishings on all three stair tiles; the first free tile is under the landing
+- Bookshelves no longer show their books through the back when facing away, and the books now sit inside the shelves. New Wooden shelf: the same shelf with no books
+- Sink is now a fixture set into any counter tile: it no longer breaks the counter run, can't go on a joined corner, and on a hand-made corner it sits against the upper-left wall. On bare floor it brings a counter with it. Old sinks load as counter + sink
+- Counter (open): no cabinets, legs and an undershelf. Metal quick-pick next to the wood colours. Counter is no longer listed twice (Kitchen only)
+- Metal cabinet is 1×1. Metal shelf is a fixed 2×1 piece. The 1×1 industrial fridge is gone (old plans keep it); the 2×1 stays
+- Wall shelf hangs a little lower
+- Crates come crafted or looted: a Crafted / Looted switch at the top of the furnishing list, and looted pieces wear a coin-purse badge
+- Pieces that link into custom shapes (tables, couches, counters, shelves) show ⤢ in the list
+- TVs: shorter wood CRT, rounded all-black CRT, and the grey one is now the Premium TV with a wide flat face and an angled back
+- Add/edit entries in a popup instead of inside the side panel (the Tile edit broke the panel). Popups blur the map behind them, and clicking outside one cancels it
+- Totals only in the side panel for now; materials counting comes back with its own release
+- New Build 42 workstations with their own models: Advanced forge (an L of 5 tiles that turns between its two layouts), Simple forge (3×1, turns 2 ways), Advanced furnace, Chicken hutch (faces down-left or down-right), large plant and leather drying racks (2×2), medium leather and small plant drying racks, Pottery bench (2×1), small leather drying rack, Grindstone, Burn barrel, Amphora, Butter churn and Spinning wheel (1×1)
+- Real models for the furnace, kilns, charcoal pit (now 2×2) and pottery wheel (now 2×1, with its seat). The old 1×1 primitive forge only shows in plans that use it
+- Pieces can now cover L shapes, and some only turn two ways (R steps through the turns they allow)
+- Fix: reloading the page lost the plan if it had a cupboard or wall shelf in it
+- New Options menu (the gear, top right): tabs down the left for Map & view, Interface, Mods, Sandbox, Export, Your catalog, Storage and Credits. Roll the mouse wheel over the tabs to step through them, and hover any option for a tip
+- Load, Save, Download and Download blueprints sit in a slim bar at the top right. Save and Download only show once there's something to save
+- Your settings are remembered in this browser only (local storage, nothing sent anywhere). Options → Storage turns that off or clears it all
+- Interface options: hide the tips panel, turn off the floor-change slide, pick a font (or type any font on your computer)
+- The tips and controls panel now lives behind the (i) button in the bottom left; drag it anywhere
+- The (i) button cycles three states, like the palette tab: hidden (the default), the plan's info line, then every control in three short columns
+- The build palette has a striped grip bar instead of dots, and − / + buttons under it to make it smaller or bigger
+- Brick and stone brick windows get mortar courses, and full-height windows join their walls with no seams above or below
+- The composter looks like a half-height open crate of dirt with a tan COMPOST label
+- Chest freezers never link
+- Workstations sorted into Smithing, Pottery, Farming, Crafting and Utilities groups (old "Vanilla utilities" plans load fine)
+- New outdoor pieces: a green ribbed trash can, a 1×2 dumpster with an angled ribbed lid and a TRASH label (recolour with ✎), and rain collectors in round or square, wood or metal
+- Advanced kiln: the door is on the end, away from the chimney
+- Advanced forge: the mirrored layout's facing arrow points the way its mouth opens
+- Chicken hutch: narrower and taller, on short feet, with the door on a pointed end
+- Amphora is a five-foot lidded tumbler
+- The Crafted / Looted switch is hidden for now; the palette lists the crafted pieces
+- The Totals list folds away under its heading, rolled up by default
+- Auto counter corners only form where the two runs face at 90 degrees to each other; back-to-back rows (like a 2×3 block) stay straight
+- The stove has an oven door on its front: a dark window, a bar handle and a row of knobs
+- Door types are picked by small coloured door icons (tan wood, light grey steel, rusty dark grey scrap) with Wood / Steel / Scrap Door tooltips
+- Exported pictures: the title block can show always, only on exports, or never; add your name as author; and a thin bar under each picture links back to the planner (can be turned off)
+- Mods tab: reverse stairs, glass walls and digging your own basements. Basement floors are black all round with earth walls, and you can't go below ground unless that mod option is on
+- Ladders: light grey iron, only against a wall (they turn to face away from it), open the floor above and show their two tips there. 1, 2 and 3 floor versions
+- Show the floor above: a faint shape of the floor overhead, floating a little higher than it really is, to line things up with (Options, Map & view)
+- Credits tab, and a short unofficial fan tool note at the bottom of the page
+- Auto counter corners: any three counters meeting in an L make a corner, whichever way they face. The corner cabinet is now its own block, Counter (corner), instead of the C key
+- Toilet: white, oval bowl, seat down. Pedestal sink has a rounded bowl under the basin. Farm plots are just three rows on the ground
+- Beds are dark brown by default, with Beige, Dark brown, Red brown and Dark gray presets or any colour
+- Stairs are a zig-zag of steps on two posts at the top (still nothing can go under them). Metal stairs are industrial: rusty slats on diagonal stringers with a railing. Mods: a handrail on wood stairs, on the sides without a wall
+- Doors have a door in them now: wood, metal or scrap, one knob and two hinges. Security door behind a Mods option
+- Walls of the same kind and material join into one run with no seams. Brick and stone brick show faint mortar lines
+- Drawers and cabinet doors are set in, and the ice freezer's lids are set into its top
+- Windows: plain glass or a wood cross in any colour (the last three colours are kept)
+- Curtains hang on a window, on the inside (the side with a floor above) unless you point at the other side
+- Carpet floor, and grass and carpet get a rough texture
+- Rugs: lay them on floor tiles (click or drag a line or rectangle); tiles of the same colours join into one rug with a border, under the furniture. Pick back, border and inner colours
+- New Decorations group: small, medium and large pictures, a poster, and tall and half-height mirrors that hang on a wall face (click the wall), plus a spider plant, tall round plant and fern
+- Debug: open the planner with `?debug` for a button under Options → Your catalog that loads `one-of-everything.json`, a plan with one of every piece, material and style (from the folder when served, from the site otherwise)
+
 ## 1.1.1 (5 December 2026): Polish and fixes
 
 - Industrial oven is now two stacked deck (pizza-style) ovens on legs, with a door, window and bar handle each, and no burners
