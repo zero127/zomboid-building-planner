@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zomboid House Planner — POC</title>
+<style>
+  :root { --bg:#1b1d1f; --panel:#25282b; --ink:#d9d6cf; --muted:#8a8f94; --accent:#c9a45c; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.4 system-ui, sans-serif; overflow:hidden; }
+  #bar { position:fixed; top:0; left:0; right:0; display:flex; gap:16px; align-items:center;
+    flex-wrap:wrap; padding:8px 12px; background:var(--panel); border-bottom:1px solid #000; z-index:2; }
+  #bar label { color:var(--muted); }
+  #bar input[type=number] { width:56px; background:#111; color:var(--ink); border:1px solid #444;
+    border-radius:4px; padding:3px 5px; }
+  button { background:#333; color:var(--ink); border:1px solid #555; border-radius:4px;
+    padding:4px 10px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; border-color:#555; }
+  button.on { background:#4a3f2a; border-color:var(--accent); color:#fff; }
+  .pill { display:inline-flex; border:1px solid #555; border-radius:999px; overflow:hidden; flex:none; }
+  .pill button { border:0; border-radius:0; padding:4px 12px; }
+  .pill button.on { background:#4a3f2a; }
+  .pill button#modeErase.on { background:#6a2b26; color:#fff; }
+  .group { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  #levelLabel { min-width:68px; text-align:center; color:var(--accent); font-weight:600; }
+  #btnOrient { min-width:64px; font-weight:600; }
+  #hud { position:fixed; left:12px; bottom:10px; color:var(--muted); font-size:12px; pointer-events:none; }
+  canvas { display:block; }
+  #palette { position:fixed; right:0; bottom:0; width:240px; background:var(--panel); border-left:1px solid #000;
+    overflow-y:auto; padding:10px; z-index:1; font-size:13px; }
+  [hidden] { display:none !important; }
+  #palette h3 { margin:0 0 8px; font-size:14px; color:var(--accent); }
+  #palette h4 { margin:14px 0 6px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  #palGrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px; }
+  #palette { overflow-x:hidden; }
+  .swatch { min-width:0; overflow-wrap:anywhere; padding-right:14px !important; }
+  .swatch { display:flex; align-items:center; gap:6px; padding:4px 6px; text-align:left; font-size:12px; position:relative; }
+  .swatch .chip { width:16px; height:16px; border-radius:3px; flex:none; border:1px solid rgba(255,255,255,.15); }
+  .swatch .lbl { width:26px; height:26px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-size:9px; font-weight:700; color:#222; background:#f2eee4; border:3px solid; }
+  .swatch .del { position:absolute; right:2px; top:0; color:var(--muted); font-size:11px; padding:0 3px; }
+  .swatch .del:hover { color:#e07060; }
+  .swatch .edit { position:absolute; right:2px; bottom:0; color:var(--muted); font-size:11px; padding:0 3px; }
+  .swatch .edit:hover { color:var(--accent); }
+  .swatch.edited { border-style:dashed; }
+  #customForm input[type=number] { background:#111; color:var(--ink); border:1px solid #444; border-radius:4px; padding:3px 5px; }
+  #customForm { display:grid; gap:6px; margin-top:8px; padding:8px; background:#1f2224; border:1px solid #3a3f44; border-radius:4px; }
+  #customForm input[type=text] { background:#111; color:var(--ink); border:1px solid #444; border-radius:4px; padding:3px 5px; width:100%; }
+  #customForm .row { display:flex; gap:8px; align-items:center; }
+  #customForm .muted, .muted { color:var(--muted); font-size:11px; }
+  #tally { font-size:12px; line-height:1.5; }
+  #tally .t-row { display:flex; justify-content:space-between; gap:6px; border-bottom:1px solid #2f3336; padding:2px 0; }
+  #tally code { color:var(--muted); font-size:10px; }
+  #resizeDlg { position:fixed; left:12px; z-index:20; width:250px; display:grid; gap:8px; padding:10px 12px;
+    background:#1f2224; border:1px solid var(--accent); border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.5); font-size:12px; }
+  #labelPop { position:fixed; z-index:30; width:220px; padding:8px; background:#1f2224; border:1px solid var(--accent); border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
+  #labelPop input { width:100%; box-sizing:border-box; background:#111; color:var(--ink); border:1px solid #444; border-radius:4px; padding:4px 6px; margin-bottom:4px; }
+  #resizeDlg h3 { margin:0; font-size:13px; color:var(--accent); }
+  #resizeDlg .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  #resizeDlg input[type=number] { width:52px; background:#111; color:var(--ink); border:1px solid #444; border-radius:4px; padding:3px 5px; }
+  #rzAnchor { display:block; margin:0 auto; cursor:pointer; }
+  #rzAnchor circle { fill:#555; stroke:#888; stroke-width:1.5; }
+  #rzAnchor circle:hover { stroke:var(--accent); }
+  #rzAnchor circle.on { fill:var(--accent); stroke:#fff; }
+  #rzInfo .grow { color:#7fc47a; } #rzInfo .crop { color:#e07a70; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="group">
+    <button data-tool="brush" title="Brush (B)">Brush</button>
+    <button data-tool="line" title="Line (L)">Line</button>
+    <button data-tool="rect" title="Rectangle (T)">Rect</button>
+  </div>
+  <div class="group">
+    <span class="pill" title="4 switches between building and erasing"><button id="modeBuild">Build</button><button id="modeErase">Erase</button></span>
+    <button data-kind="floor"    title="1"><span class="sw" style="background:#9c7b4a"></span>Floor</button>
+    <button data-kind="wall"     title="2"><span class="sw" style="background:#cfc7b6"></span>Wall</button>
+    <button data-kind="door"     title="3"><span class="sw" style="background:#c9a45c"></span>Door</button>
+    <button data-kind="window"   title="5"><span class="sw" style="background:#8fb3c4"></span>Window</button>
+    <button data-kind="halfwall" title="6"><span class="sw" style="background:#a9a191"></span>Half wall</button>
+    <button data-kind="railing"  title="7"><span class="sw" style="background:#7a6a55"></span>Fence</button>
+    <button data-kind="stairs"   title="8"><span class="sw" style="background:#b08a55"></span>Stairs</button>
+    <button data-kind="gate"     title="0"><span class="sw" style="background:#a8875a"></span>Gate</button>
+    <button data-kind="furn"     title="9"><span class="sw" style="background:#f2eee4;border-radius:50%"></span>Furnishing</button>
+    <button id="btnOrient" title="Direction (R)">\ (R)</button>
+    <label title="Some mods let stairs face the other two ways. With this on, R cycles stairs through all four directions.">
+      <input id="chkModStairs" type="checkbox"> Mod: reverse stairs</label>
+  </div>
+  <div class="group">
+    <label>X</label><input id="inW" type="number" min="1" max="200" value="20">
+    <label>Z</label><input id="inD" type="number" min="1" max="200" value="20">
+    <button id="btnResize" title="Resize the map, choosing where the current build sits">Set grid…</button>
+  </div>
+  <div class="group">
+    <label>Level</label>
+    <button id="btnDown" title="Level down (PageDown)">▼</button>
+    <span id="levelLabel">Ground</span>
+    <button id="btnUp" title="Level up (PageUp)">▲</button>
+  </div>
+  <div class="group">
+    <button id="btnUndo" title="Ctrl+Z">Undo</button>
+    <button id="btnRedo" title="Ctrl+Y">Redo</button>
+    <button id="btnClear">Clear level</button>
+    <button id="btnFit">Recenter</button>
+    <button id="btnPalette" title="Show or hide the palette (P)">Palette</button>
+    <label title="Hovering inside a room (closed in by walls, doors and windows) lowers the walls in front of it; the back walls stay up. Hold Shift to lower every wall, Ctrl to flatten furnishings."><input id="chkCut" type="checkbox" checked> Room cut-away</label>
+    <label title="Even size: one line through the middle. Odd size: two lines either side of the centre tile."><input id="chkCenter" type="checkbox" checked> Centre lines</label>
+    <button id="btnOpen" title="Open a plan file (Ctrl+O)">Open…</button>
+    <button id="btnSave" title="Save to the current file (Ctrl+S)">Save</button>
+    <button id="btnSaveAs" title="Save to a new file (Ctrl+Shift+S)">Save as…</button>
+    <span id="fileLabel" style="color:var(--muted);font-size:12px"></span>
+    <input id="fileIn" type="file" accept="application/json" hidden>
+  </div>
+</div>
+<canvas id="cv"></canvas>
+<div id="labelPop" hidden><input id="labelIn" type="text" maxlength="40" placeholder="Room name" autocomplete="off"><div class="muted">Enter saves · empty removes · Esc cancels</div></div>
+<div id="resizeDlg" hidden>
+  <h3>Resize map</h3>
+  <div class="row">X <input id="rzW" type="number" min="1" max="200"> Z <input id="rzD" type="number" min="1" max="200"></div>
+  <div class="row">Add all round: <button data-grow="1">+1</button><button data-grow="2">+2</button><button data-grow="5">+5</button><button data-grow="-1">−1</button></div>
+  <div class="muted">Where the current build sits in the new map (dots follow the map's diamond):</div>
+  <svg id="rzAnchor" width="150" height="86" viewBox="0 0 150 86"></svg>
+  <div id="rzInfo"></div>
+  <div class="row"><button id="rzOk" class="on">OK</button><button id="rzCancel">Cancel</button><span class="muted">Enter / Esc</span></div>
+</div>
+<div id="palette">
+  <h3 id="palTitle">Palette</h3>
+  <div id="palGrid"></div>
+  <button id="btnAddCustom" style="margin-top:8px">+ Custom</button>
+  <form id="customForm" hidden>
+    <b id="cfTitle" style="color:var(--accent)">New entry</b>
+    <label class="row">Name <input id="cfName" type="text" maxlength="40" autocomplete="off"></label>
+    <div class="muted">id: <code id="cfId">—</code></div>
+    <label class="row">Colour <input id="cfColor" type="color" value="#9a8a70"></label>
+    <label class="row cf-furn">Label <input id="cfLabel" type="text" maxlength="4" style="width:60px" autocomplete="off"></label>
+    <div class="row cf-furn" title="Neighbouring tiles of this furnishing merge into one block up to this size (either way round).">Connect
+      <input id="cfCX" type="number" min="1" max="20" value="1" style="width:46px"> ×
+      <input id="cfCZ" type="number" min="1" max="20" value="1" style="width:46px"></div>
+    <label class="row cf-furn" title="Half a tile deep, pushed against the nearest wall (shelves, lockers)."><input id="cfHalf" type="checkbox"> Half block, against wall</label>
+    <label class="row cf-furn" title="Other furnishings can be stacked on top (up to 3 high per tile)."><input id="cfSurface" type="checkbox"> Surface (things stack on it)</label>
+    <label class="row cf-furn" title="3/4 deep against the wall, always joins, makes corners, and goes up as a wall cabinet when placed on top of something."><input id="cfCounter" type="checkbox"> Counter</label>
+    <label class="row cf-furn">Look <select id="cfShape"></select></label>
+    <label class="row cf-mat"><input id="cfFloor" type="checkbox" checked> Floor tiles</label>
+    <label class="row cf-mat"><input id="cfWalls" type="checkbox"> Walls, doors, windows, stairs</label>
+    <label style="display:grid;gap:2px" title="Groundwork for a materials-required list. Item names become ids the same way palette names do.">Recipe
+      <input id="cfRecipe" type="text" autocomplete="off" style="width:100%;box-sizing:border-box"><span class="muted" id="cfRecipeHint"></span></label>
+    <div class="muted" id="cfMsg"></div>
+    <div class="row" style="flex-wrap:wrap"><button type="submit" id="cfSubmit">Add</button>
+      <button type="button" id="cfClone" hidden>Clone to custom</button>
+      <button type="button" id="cfReset" hidden>Reset</button>
+      <button type="button" id="cfCancel">Cancel</button></div>
+  </form>
+  <h4>Needed materials</h4>
+  <div id="tally"></div>
+</div>
+<div id="hud"></div>
+
+<script>
+"use strict";
+{
+/* ------------------------------------------------------------------
+ * Zomboid House Planner — proof of concept. Original code.
+ * Axes follow game convention: x and z on the ground, y is up.
+ * "level" is the floor index (0 = ground, negative = basement).
+ *
+ * Each level holds three sparse layers:
+ *   cells  "x,z"      floor tiles
+ *   edges  "x,z,dir"  wall-like pieces on tile edges (wall, door, window, half wall, railing)
+ *            dir "x" — edge from corner (x,z) to (x+1,z); on screen it runs "\".
+ *            dir "z" — edge from corner (x,z) to (x,z+1); on screen it runs "/".
+ *   stairs "x,z"      3×1 stair runs, keyed by their lowest-coordinate tile.
+ *            dir "x" runs along x, dir "z" along z. Vanilla stairs climb toward the
+ *            back (−x or −z, the top of the screen), like back walls; rev = true climbs
+ *            the other way, which only modded games allow.
+ *   furn   "x,z"      furnishings, one per tile, drawn as a labelled box.
+ *
+ * Pieces carry a material id ({kind:"wall", mat:"brick"}) and furnishings a furnishing id.
+ * Ids are made from names by slug(): lowercase, spaces to dashes, so the same name always
+ * gives the same id. That is the hook for future recipes / "needed materials" lists.
+ * ------------------------------------------------------------------ */
+
+// ---- Projection constants ----------------------------------------
+// 2:1 dimetric: a ground unit along x projects to (+32, +16) px.
+// That implies a camera elevation of 30°, so one world unit of height
+// projects to UNIT * cos(30°) px, where UNIT = 32 / cos(45°).
+const TILE_W = 64, TILE_H = 32;
+const UNIT   = (TILE_W / 2) / Math.SQRT1_2;          // ≈ 45.25 px
+const UNIT_Y = UNIT * Math.cos(Math.PI / 6);         // ≈ 39.19 px per world unit of height
+const WALL_H = 2.5 * UNIT_Y;                         // walls are 2.5 tile-widths tall (≈ 98 px)
+const DOOR_H = 2.0 * UNIT_Y;                         // GUESS: door/window head at 80% of wall height
+const SILL_H = 0.9 * UNIT_Y;                         // GUESS: window sill height
+const HALF_H = 1.1 * UNIT_Y;                         // GUESS: half wall is waist height
+const RAIL_H = 1.0 * UNIT_Y;                         // GUESS: railing height
+const WALL_T = 0.14;                                 // GUESS: wall thickness in tiles, centred on the edge
+const RAIL_T = 0.06;                                 // railing thickness
+// Gate (Dan's spec): spans two wall slots, 3/4 of a wall high, open above, and held clear of the
+// floor and both ends so it reads as hanging in place. Wood and metal only.
+const GATE_H = 0.75 * 2.5 * UNIT_Y, GATE_GAP = 0.07 * 2.5 * UNIT_Y, GATE_PAD = 0.12, GATE_T = 0.05;
+const GATE_MATS = ["wood", "metal"];
+const JAMB_W = 0.12;                                 // door frame post width, in tiles along the edge
+const WIN_U0 = 0.2, WIN_U1 = 0.8;                    // window opening along the edge (0..1)
+const STAIR_LEN = 3, STEPS_PER_TILE = 4;             // 3×1 stairs, 12 steps up one level
+const LEVEL_RISE = WALL_H;                           // one level = one wall height
+const CUT_H  = 6;                                    // cut-away wall height in px
+const L_MIN = -1, L_MAX = 7;                         // placeholder level range
+const ERASE_EDGE_REACH = 0.22;                       // erase grabs a wall if the pointer is this close (tiles) to it
+
+const KINDS = {
+  floor:    { top:"#9c7b4a", edge:"#5e4a2c" },
+  wall:     { top:"#e2dccd", left:"#b9b09c", right:"#8f8774", edge:"#4f4a40" },
+  door:     { top:"#d8b46a", left:"#a8823f", right:"#7d6030", edge:"#4a3a20" },
+  window:   { top:"#e2dccd", left:"#b9b09c", right:"#8f8774", edge:"#4f4a40" },
+  glass:    { top:"rgba(170,210,230,.55)", left:"rgba(140,185,210,.45)", right:"rgba(110,160,190,.45)", edge:"#5d7f90" },
+  halfwall: { top:"#d6cfbf", left:"#a9a191", right:"#847c6b", edge:"#4f4a40" },
+  railing:  { top:"#9a8669", left:"#7a6a55", right:"#5e5141", edge:"#3a3128" },
+  gate:     { top:"#a8875a", left:"#866a44", right:"#6a5436", edge:"#3a2e1e" },
+  stairs:   { top:"#b08a55", left:"#8a6a3e", right:"#6b522f", edge:"#3e2f1b" },
+};
+const TILE_KINDS = new Set(["floor"]);
+const EDGE_KINDS = new Set(["wall", "door", "window", "halfwall", "railing", "gate"]);
+const DIR_GLYPH = { x: "\\", z: "/" };
+
+// ---- Palette -----------------------------------------------------
+// Recipe-style id: lowercase, whitespace runs become single dashes. Same name -> same id.
+const slug = s => String(s).trim().toLowerCase().replace(/\s+/g, "-").replace(/-+/g, "-");
+// Default materials. Every material can be a floor; only some can be walls/doors/windows.
+// GUESS: "stone brick" was named as a wall material without a colour; it gets a cool grey-brown.
+const DEFAULT_MATERIALS = [
+  ["Street",      "#2e2e30", false],
+  ["Concrete",    "#8d8d8a", false],
+  ["Brick",       "#7b3128", true],
+  ["Clay",        "#b8754d", false],
+  ["Wood",        "#c29a68", true],
+  ["Grass",       "#4f8a3a", false],
+  ["Sand",        "#e2d5a8", false],
+  ["Dirt",        "#6e4a2e", false],
+  ["Metal",       "#b3b8bd", true],
+  ["Stone brick", "#7f7a70", true],
+].map(([name, color, walls]) => ({ id: slug(name), name, color, floor: true, walls, builtin: true }));
+// GUESS: a starter set of furnishings; add more with + Custom.
+// cx × cz is the connect limit: how big a block neighbouring tiles of the same furnishing merge
+// into. GUESS: the limit works either way round (a 1×2 bed can run along x or z), and these
+// starting limits are mine.
+const DEFAULT_FURNISHINGS = [
+  ["Bed", "BED", "#6f7fa8", 1, 2], ["Couch", "CCH", "#7d5a72", 1, 3], ["Table", "TBL", "#8b6a45", 2, 2], ["Chair", "CHR", "#9a7b55", 1, 1],
+  ["Counter", "CTR", "#8c8f86", 1, 12], ["Sink", "SNK", "#a9b4ba", 1, 1], ["Stove", "STV", "#4d5156", 1, 1], ["Fridge", "FRG", "#d7dadb", 1, 1],
+  ["Toilet", "TLT", "#e4e6e2", 1, 1], ["Bathtub", "TUB", "#c9d3d6", 1, 2], 
+].map(([name, label, color, cx, cz]) => ({ id: slug(name), name, label, color, cx, cz, builtin: true }));
+// Fridges are tall fixed blocks, 3/4 of a wall high, so nothing stacks on them (Dan's spec).
+// The double fridge is one 2-wide piece: size [along the front, depth], turned by its rotation.
+const FRIDGE_H = 0.75 * 2.5;                         // in UNIT_Y; a wall is 2.5
+for (const f of DEFAULT_FURNISHINGS) if (f.id === "fridge") f.h = FRIDGE_H;
+DEFAULT_FURNISHINGS.splice(DEFAULT_FURNISHINGS.findIndex(f => f.id === "fridge") + 1, 0,
+  { id: "double-fridge", name: "Double fridge", label: "DBLF", color: "#d7dadb", cx: 1, cz: 1, h: FRIDGE_H, size: [2, 1], builtin: true });
+// Counters (Dan's spec): one slot high (a third of a wall), 3/4 of a tile deep against the wall,
+// always join their neighbours, turn into corner pieces where runs meet, and a counter placed on
+// top of something goes up to the top third of the wall as a wall cabinet.
+const COUNTER_D = 0.75;
+for (const f of DEFAULT_FURNISHINGS) if (f.id === "counter") Object.assign(f, { counter: true, cx: 1, cz: 20, h: 2.5 / 3 });
+// Surfaces: other furnishings can be stacked on top. GUESS: table and counter are surfaces.
+for (const f of DEFAULT_FURNISHINGS) if (f.id === "table" || f.id === "counter") f.surface = true;
+// Looks (Dan's list). `shape` picks how a piece is drawn; anything without one is a labelled box.
+// Tables are rectangles that link up to 4×1. Colours and the exact proportions are my guesses.
+const SHAPES = ["box", "table", "roundtable", "tv", "stove", "fridge", "fridgeind", "couch", "chair", "icefreezer"];
+const setF = (id, props) => Object.assign(DEFAULT_FURNISHINGS.find(f => f.id === id), props);
+setF("table", { shape: "table", cx: 1, cz: 4, h: 0.85, group: "Tables" });
+setF("couch", { shape: "couch", cx: 1, cz: 3, h: 1.0, group: "Seating" });
+setF("chair", { name: "Wood chair", shape: "chair", h: 1.05, group: "Seating" });
+setF("stove", { shape: "stove", group: "Kitchen" });
+setF("fridge", { shape: "fridge", group: "Kitchen" });
+setF("double-fridge", { shape: "fridge", group: "Kitchen" });
+setF("counter", { group: "Kitchen" }); setF("sink", { group: "Kitchen" });
+const mk = (name, label, color, extra) => ({ id: slug(name), name, label, color, cx: 1, cz: 1, builtin: true, ...extra });
+DEFAULT_FURNISHINGS.push(
+  mk("Round table", "RTB", "#8b6a45", { shape: "roundtable", h: 0.85, surface: true, group: "Tables" }),
+  mk("Armchair", "ARM", "#7d5a72", { shape: "couch", h: 1.0, group: "Seating" }),
+  mk("Metal chair", "MCH", "#8a9096", { shape: "chair", h: 1.05, group: "Seating" }),
+  mk("Plastic chair", "PCH", "#e3e0d6", { shape: "chair", h: 1.05, group: "Seating" }),
+  mk("TV", "TV", "#1d1f22", { shape: "tv", h: 0.5, group: "General" }),
+  mk("Chest freezer", "CFZ", "#eef0f0", { counter: true, h: 2.5 / 3, cz: 20, group: "Kitchen" }),
+  mk("Ice freezer", "ICE", "#a9d3ea", { shape: "icefreezer", h: 1.15, size: [2, 1], group: "Kitchen" }),
+  mk("Industrial fridge", "IFR", "#aab1b6", { shape: "fridgeind", h: FRIDGE_H, group: "Kitchen" }),
+  mk("Industrial double fridge", "IDF", "#aab1b6", { shape: "fridgeind", h: FRIDGE_H, size: [2, 1], group: "Kitchen" }),
+  mk("Industrial oven", "IOV", "#8f969b", { shape: "stove", h: 0.9, size: [2, 1], group: "Kitchen" }),
+);
+// Keep each group together, in this order, so the palette headers come out right.
+const GROUP_ORDER = ["General", "Seating", "Tables", "Kitchen", "Storage"];
+DEFAULT_FURNISHINGS.sort((a, b) => GROUP_ORDER.indexOf(a.group || "General") - GROUP_ORDER.indexOf(b.group || "General"));
+const LIMIT_MAX = 20;
+// Storage (Dan's spec): crates never connect (1×1). Shelves/lockers are half-depth blocks that sit
+// against the nearest wall: wood has no connect limit, metal defaults to 2×1.
+// GUESS: military shelf connects like metal (2×1); exact colours are mine; shelves are taller.
+DEFAULT_FURNISHINGS.push(...[
+  ["Wood crate",     "WCR", "#8a6440", 1, 1,         false, 0.8],
+  ["Metal crate",    "MCR", "#55595d", 1, 1,         false, 0.8],
+  ["Wood shelf",     "WSH", "#7a5534", 1, LIMIT_MAX, true,  1.8],
+  ["Metal shelf",    "MSH", "#4b4f53", 1, 2,         true,  1.8],
+  ["Military shelf", "MIL", "#6c7350", 1, 2,         true,  1.8],
+].map(([name, label, color, cx, cz, half, h]) => ({ id: slug(name), name, label, color, cx, cz, half, h, group: "Storage", builtin: true,
+    surface: /crate$/.test(slug(name)), selfStack: /crate$/.test(slug(name)) })));               // crates stack on crates (Dan's spec)
+// Per tile, per level, at most this many furnishings stacked on top of each other.
+const STACK_MAX = 3;
+const LABEL_MAX = 40;                                // room label length
+// A furnishing tile stores its bottom item as id and anything on top of it in stack[], bottom to top.
+const furnStack = v => v ? [v.id, ...(v.stack || [])] : [];
+const makeFurn = (ids, meta = {}) => ids.length ? { kind: "furn", id: ids[0], ...(ids.length > 1 ? { stack: ids.slice(1) } : {}), ...meta } : null;
+// Placing id on a tile (line, rect, brush drag): stack it if the top is a surface and there is room,
+// otherwise a lone item is replaced. Returns undefined when nothing can change.
+function furnPlace(cur, id) {
+  const ids = furnStack(cur);
+  if (cur?.anchor || isMulti(id)) return undefined;  // multi-tile pieces go through placeMulti
+  if (isCounter(id)) {                               // floor, or the wall cabinet slot above whatever is there
+    if (!ids.length) return makeFurn([id], newMeta());
+    if (allowUpper && !cur.upper && stackHeight(cur) <= 2 * SLOT_H() + 0.5) return makeFurn(ids, { ...furnMeta(cur), upper: id });
+    return undefined;
+  }
+  if (cur?.upper && stackHeight(cur) + (furnById(id)?.h || 0.9) * UNIT_Y > 2 * SLOT_H() + 0.5) return undefined;   // no room under the cabinet
+  if (!ids.length) return makeFurn([id], newMeta());
+  const top = ids[ids.length - 1];                   // the same piece only stacks on itself if it may (crates)
+  if (furnById(top)?.surface && ids.length < STACK_MAX && (top !== id || furnById(id)?.selfStack)) return makeFurn([...ids, id], furnMeta(cur));
+  if (ids.length === 1 && (ids[0] !== id || (cur.rot || 0) !== furnRot || !!cur.corner !== furnCorner)) return makeFurn([id], newMeta());   // replace, or re-turn it
+  return undefined;
+}
+// A brush click also toggles: clicking the same item on top (when it can't stack) lifts it off.
+function furnClick(cur, id) {
+  const next = furnPlace(cur, id);
+  if (next !== undefined) return next;
+  if (cur?.upper === id) { const m = furnMeta(cur); delete m.upper; return makeFurn(furnStack(cur), m); }   // click the cabinet again: off
+  const ids = furnStack(cur);
+  return ids[ids.length - 1] === id ? makeFurn(ids.slice(0, -1), furnMeta(cur)) : undefined;
+}
+// The tiles a multi-tile piece of id at (x, z) would cover, or null if any is off the map,
+// blocked, or already holds something (look at `get` for the current contents).
+function multiTiles(x, z, id, rot, lv, get) {
+  const [w, d] = footprint(id, rot), out = [];
+  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) {
+    const a = x + i, b = z + j;
+    if (a < 0 || b < 0 || a >= plan.w || b >= plan.d || furnBlocked(plan, lv, a, b) || get(a, b)) return null;
+    out.push([a, b]);
+  }
+  return out;
+}
+const multiValue = (id, x, z) => ({ kind: "furn", id, ...newMeta(), corner: undefined, anchor: key(x, z) });
+function placeMulti(x, z, id, lv) {
+  const t = multiTiles(x, z, id, furnRot, lv, (a, b) => getFurn(plan, a, b, lv));
+  if (!t) return false;
+  const v = JSON.parse(JSON.stringify(multiValue(id, x, z)));
+  for (const [a, b] of t) setFurn(plan, a, b, lv, v);
+  return true;
+}
+function removeMulti(anchor, lv) {
+  const L = getLevel(plan, lv); if (!L) return;
+  for (const [k, v] of [...L.furn]) if (v.anchor === anchor) L.furn.delete(k);
+}
+// After any edit, a multi-tile piece that lost part of its footprint goes entirely.
+function cleanMultis(p) {
+  for (const L of p.levels.values()) {
+    const seen = new Map();
+    for (const [k, v] of L.furn) if (v.anchor) seen.set(v.anchor, (seen.get(v.anchor) || []).concat(k));
+    for (const [anchor, keys] of seen) {
+      const v = L.furn.get(keys[0]), [w, d] = footprint(v.id, v.rot || 0), [ax, az] = unkey(anchor);
+      let ok = keys.length === w * d;
+      for (const k of keys) { const [x, z] = unkey(k); if (x < ax || z < az || x >= ax + w || z >= az + d || L.furn.get(k).id !== v.id) ok = false; }
+      if (!ok) for (const k of keys) L.furn.delete(k);
+    }
+  }
+}
+// Rotation: which way a furnishing's front faces. 0 = +z (screen down-left), then clockwise on
+// screen: 1 = -x (up-left), 2 = -z (up-right), 3 = +x (down-right). A corner piece faces rot and
+// the next side clockwise, and never merges with its neighbours.
+const ROT_DIRS = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+const ROT_GLYPH = ["↙", "↖", "↗", "↘"];
+let furnRot = 0, furnCorner = false;                 // settings for the next furnishing placed
+const furnMeta = v => v ? { ...(v.rot ? { rot: v.rot } : {}), ...(v.corner ? { corner: true } : {}), ...(v.anchor ? { anchor: v.anchor } : {}), ...(v.upper ? { upper: v.upper } : {}) } : {};
+// ---- Recipes (groundwork for "materials required") ----
+// A furnishing's recipe is {item: qty} per piece. A material's recipe is per use:
+// {floor: {...}, wall: {...}, door: {...}, ...}. Item ids follow the palette rule (slug), so the
+// same name always means the same item. Edited as text: "plank*2, nails*4" (materials:
+// "wall: plank*2, nails*2; floor: plank*1").
+const RECIPE_KINDS = ["floor", "wall", "door", "window", "halfwall", "railing", "gate", "stairs"];
+const RECIPE_ALIAS = { fence: "railing", "half-wall": "halfwall", stair: "stairs", walls: "wall", floors: "floor" };
+function cleanItems(o) {
+  if (!o || typeof o !== "object") return null;
+  const out = {};
+  for (const [k, n] of Object.entries(o)) { const id = slug(k), q = Math.floor(+n); if (id && q > 0 && q < 1e6) out[id] = q; }
+  return Object.keys(out).length ? out : null;
+}
+function cleanRecipe(r, isMat) {
+  if (!isMat) return cleanItems(r);
+  if (!r || typeof r !== "object") return null;
+  const out = {};
+  for (const [k, items] of Object.entries(r)) { const kk = RECIPE_ALIAS[slug(k)] || slug(k), c = cleanItems(items); if (RECIPE_KINDS.includes(kk) && c) out[kk] = c; }
+  return Object.keys(out).length ? out : null;
+}
+function parseItems(text) {
+  const out = {};
+  for (const part of String(text).split(",")) {
+    const t = part.trim(); if (!t) continue;
+    let m = t.match(/^(.*?)\s*[*x×]\s*(\d+)$/i) || t.match(/^(\d+)\s*[*x×]?\s*(.+)$/i);
+    if (m && /^\d+$/.test(m[1])) m = [m[0], m[2], m[1]];
+    const name = m ? m[1] : t, q = m ? +m[2] : 1;
+    if (slug(name)) out[slug(name)] = (out[slug(name)] || 0) + q;
+  }
+  return out;
+}
+function parseRecipe(text, isMat) {
+  if (!isMat) return cleanItems(parseItems(text));
+  const out = {};
+  for (const seg of String(text).split(";")) { const i = seg.indexOf(":"); if (i < 0) continue; out[seg.slice(0, i)] = parseItems(seg.slice(i + 1)); }
+  return cleanRecipe(out, true);
+}
+const fmtItems = o => Object.entries(o || {}).map(([k, n]) => `${k}*${n}`).join(", ");
+const formatRecipe = (r, isMat) => !r ? "" : isMat ? Object.entries(r).map(([k, o]) => `${k}: ${fmtItems(o)}`).join("; ") : fmtItems(r);
+// Counter-type pieces. GUESS: custom entries whose id starts with "counter" (clones of it) count too.
+const isCounter = id => !!id && (!!furnById(id)?.counter || /^counter/.test(id));
+const SLOT_H = () => WALL_H / 3;                     // one stacking slot; the wall cabinet takes the top one
+// A stroke that starts on an empty tile lays counters on the floor only, so dragging a run over
+// existing counters doesn't sprinkle cabinets on them; one that starts on something goes up.
+let allowUpper = true;
+const stackHeight = v => furnStack(v).reduce((h, id) => h + (furnById(id)?.h || 0.9) * UNIT_Y, 0);
+const newMeta = () => ({ ...(furnRot ? { rot: furnRot } : {}), ...(furnCorner ? { corner: true } : {}) });
+// Multi-tile pieces (size w×d bigger than 1×1) fill their whole footprint; every tile points
+// at the piece's min corner through `anchor`.
+const furnSize = id => { const s = furnById(id)?.size; return Array.isArray(s) ? s : [1, 1]; };
+const isMulti = id => { const [a, b] = furnSize(id); return a * b > 1; };
+const footprint = (id, rot) => { const [a, b] = furnSize(id); return rot % 2 ? [b, a] : [a, b]; };
+// Ids from older saves that were replaced by the storage set.
+const FURN_ALIASES = { shelf: "wood-shelf", crate: "wood-crate" };
+const clampLimit = n => Math.max(1, Math.min(LIMIT_MAX, n | 0 || 1));
+const FURN_H = 0.9 * UNIT_Y, FURN_INSET = 0.14;     // GUESS: furnishing box size
+const PANEL_W = 240;
+// Which material list a kind draws from.
+const matKindGroup = k => k === "floor" ? "floor" : (EDGE_KINDS.has(k) || k === "stairs") ? "walls" : null;
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * f)));
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => c(v).toString(16).padStart(2, "0")).join("");
+}
+const styleCache = new Map();
+function styleFor(color) {                          // box colours from one base colour
+  if (!styleCache.has(color)) {
+    const n = parseInt(color.slice(1), 16), lum = ((n >> 16) & 255) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11;
+    styleCache.set(color, { top: color, left: shade(color, .8), right: shade(color, .62), edge: lum < 70 ? shade(color, 1.9) : shade(color, .45) });
+  }
+  return styleCache.get(color);
+}
+// Arrow shows which way the stairs climb on screen.
+const STAIR_GLYPH = { "x0": "↖", "z0": "↗", "x1": "↘", "z1": "↙" };
+
+// ---- Data model --------------------------------------------------
+// palette.materials / furnishings hold custom entries; palette.overrides holds edits to the
+// built-in ones, keyed "mat:<id>" / "furn:<id>". Ids never change, so placed pieces keep pointing at them.
+const createPlan = (w, d) => ({ version: 5, w, d, levels: new Map(), palette: { materials: [], furnishings: [], overrides: {} } });
+const withOverride = (type, m) => { const o = plan.palette.overrides[type + ":" + m.id]; return o ? { ...m, ...o, edited: true } : m; };
+const allMaterials = () => [...DEFAULT_MATERIALS.map(m => withOverride("mat", m)), ...plan.palette.materials];
+const allFurnishings = () => [...DEFAULT_FURNISHINGS.map(f => withOverride("furn", f)), ...plan.palette.furnishings];
+const matById = id => allMaterials().find(m => m.id === id);
+const furnById = id => allFurnishings().find(f => f.id === id);
+const key = (x, z) => x + "," + z;
+const unkey = k => k.split(",").map(Number);
+const ekey = (x, z, dir) => x + "," + z + "," + dir;
+const unekey = k => { const p = k.split(","); return [+p[0], +p[1], p[2]]; };
+function getLevel(plan, lv, create = false) {
+  let L = plan.levels.get(lv);
+  if (!L && create) { L = { level: lv, cells: new Map(), edges: new Map(), stairs: new Map(), furn: new Map(), labels: new Map() }; plan.levels.set(lv, L); }
+  return L;
+}
+function getCell(plan, x, z, lv) { return getLevel(plan, lv)?.cells.get(key(x, z)); }
+function setCell(plan, x, z, lv, value) {
+  if (x < 0 || z < 0 || x >= plan.w || z >= plan.d) return;
+  if (value && holeAt(plan, lv, x, z)) return;      // stairs below keep this tile open
+  const L = getLevel(plan, lv, true);
+  if (value) L.cells.set(key(x, z), value); else L.cells.delete(key(x, z));
+}
+// An x-edge may sit on the far boundary z = d, a z-edge on x = w.
+const edgeInBounds = (plan, x, z, dir) => dir === "x"
+  ? x >= 0 && x < plan.w && z >= 0 && z <= plan.d
+  : x >= 0 && x <= plan.w && z >= 0 && z < plan.d;
+function getEdge(plan, x, z, dir, lv) { return getLevel(plan, lv)?.edges.get(ekey(x, z, dir)); }
+// A gate fills this slot (part 0) and the next one along (part 1). Given without a part it is
+// placed whole: both slots must be free of other gates and of stairs; on an existing gate it just
+// takes the new material. Removing either part removes the gate.
+const nextEdge = (x, z, dir) => dir === "x" ? [x + 1, z] : [x, z + 1];
+const prevEdge = (x, z, dir) => dir === "x" ? [x - 1, z] : [x, z - 1];
+function gateParts(plan, x, z, dir, lv) {           // [part0 key, part1 key] of the gate at this slot
+  const v = getLevel(plan, lv)?.edges.get(ekey(x, z, dir));
+  if (v?.kind !== "gate") return null;
+  const [ax, az] = v.part === 1 ? prevEdge(x, z, dir) : [x, z], [bx, bz] = nextEdge(ax, az, dir);
+  return [ekey(ax, az, dir), ekey(bx, bz, dir)];
+}
+function setEdge(plan, x, z, dir, lv, value) {
+  if (!edgeInBounds(plan, x, z, dir)) return;
+  const parts = gateParts(plan, x, z, dir, lv);
+  if (value?.kind === "gate" && value.part === undefined) {
+    const L = getLevel(plan, lv, true);
+    if (parts) { for (const k of parts) if (L.edges.has(k)) { const o = { ...L.edges.get(k), mat: value.mat }; delete o.style; L.edges.set(k, { ...o, ...(value.style ? { style: value.style } : {}) }); } return; }
+    const [nx, nz] = nextEdge(x, z, dir);
+    if (!edgeInBounds(plan, nx, nz, dir) || edgeBlocked(plan, x, z, dir, lv) || edgeBlocked(plan, nx, nz, dir, lv)) return;
+    if (gateParts(plan, nx, nz, dir, lv)) return;
+    L.edges.set(ekey(x, z, dir), { ...value, part: 0 }); L.edges.set(ekey(nx, nz, dir), { ...value, part: 1 });
+    return;
+  }
+  if (!value && parts) { const L = getLevel(plan, lv); for (const k of parts) L.edges.delete(k); return; }
+  if (value && edgeBlocked(plan, x, z, dir, lv)) return;
+  const L = getLevel(plan, lv, true);
+  if (value) L.edges.set(ekey(x, z, dir), value); else L.edges.delete(ekey(x, z, dir));
+}
+const stairTiles = (x, z, dir) => Array.from({ length: STAIR_LEN }, (_, i) => dir === "x" ? [x + i, z] : [x, z + i]);
+const stairsInBounds = (plan, x, z, dir) => stairTiles(x, z, dir).every(([a, b]) => a >= 0 && b >= 0 && a < plan.w && b < plan.d);
+// The stair run (if any) covering tile (tx,tz), from a stairs Map. Returns [key, value] or null.
+function stairsCovering(stairs, tx, tz) {
+  for (const [k, v] of stairs || []) {
+    const [x, z] = unkey(k);
+    if (v.dir === "x" ? tz === z && tx >= x && tx < x + STAIR_LEN : tx === x && tz >= z && tz < z + STAIR_LEN) return [k, v];
+  }
+  return null;
+}
+function canPlaceStairs(plan, lv, x, z, dir) {
+  if (!stairsInBounds(plan, x, z, dir)) return false;
+  const S = getLevel(plan, lv)?.stairs;
+  return stairTiles(x, z, dir).every(([a, b]) => !stairsCovering(S, a, b) && !holeAt(plan, lv, a, b));
+}
+function setStairs(plan, x, z, lv, value) {
+  if (value && !stairsInBounds(plan, x, z, value.dir)) return;
+  const L = getLevel(plan, lv, true);
+  if (value) L.stairs.set(key(x, z), value); else L.stairs.delete(key(x, z));
+}
+// A tile is a stairwell hole when stairs on the level below pass under it.
+const holeAt = (plan, lv, x, z) => !!stairsCovering(getLevel(plan, lv - 1)?.stairs, x, z);
+// The tile on the level above where you step off: one past the high end of the run.
+function stairsLanding(x, z, s) {
+  const step = s.rev ? STAIR_LEN : -1;
+  return s.dir === "x" ? [x + step, z] : [x, z + step];
+}
+// Placing stairs (as opposed to loading them) also opens the floor above and lays a landing.
+// GUESS: if the landing would fall off the grid it is skipped, and the stairs still go down.
+//
+// Number the steps 1, 2, 3 from the bottom, with the landing (4) on the level above.
+// Edges that cross the run are blocked like this:
+//   on the stairs' own level: the low entry, 1|2 and 2|3. Steps 1-2 are solid, so nothing
+//     goes under them; step 3 is open (pillars only), so the 3|4 edge stays buildable.
+//   on the level above: 1|2, 2|3 and the 3|4 exit; nothing may stand over the stairwell.
+// GUESS: the long sides of the run stay buildable on both levels (stairs against a wall,
+// railings around the opening), and so does the low end of the opening upstairs.
+function stairsCrossEdges(x, z, s) {
+  const b = [0, 1, 2, 3].map(i => s.dir === "x" ? [x + i, z, "z"] : [x, z + i, "x"]);
+  if (!s.rev) b.reverse();                         // vanilla stairs climb toward −x / −z
+  return { same: b.slice(0, 3), above: b.slice(1) };
+}
+function edgeBlocked(plan, x, z, dir, lv) {
+  const hit = (list) => list.some(e => e[0] === x && e[1] === z && e[2] === dir);
+  for (const [k, s] of getLevel(plan, lv)?.stairs || []) if (hit(stairsCrossEdges(...unkey(k), s).same)) return true;
+  for (const [k, s] of getLevel(plan, lv - 1)?.stairs || []) if (hit(stairsCrossEdges(...unkey(k), s).above)) return true;
+  return false;
+}
+// Furnishings follow the stair rule too: nothing under steps 1-2 or over the stairwell;
+// the open space under step 3 is fair game.
+function furnBlocked(plan, lv, x, z) {
+  if (holeAt(plan, lv, x, z)) return true;
+  const c = stairsCovering(getLevel(plan, lv)?.stairs, x, z);
+  if (!c) return false;
+  const [sx, sz] = unkey(c[0]), i = c[1].dir === "x" ? x - sx : z - sz;
+  return i !== (c[1].rev ? STAIR_LEN - 1 : 0);
+}
+function getFurn(plan, x, z, lv) { return getLevel(plan, lv)?.furn.get(key(x, z)); }
+function setFurn(plan, x, z, lv, value) {
+  if (x < 0 || z < 0 || x >= plan.w || z >= plan.d) return;
+  if (value && furnBlocked(plan, lv, x, z)) return;
+  const L = getLevel(plan, lv, true);
+  if (value) L.furn.set(key(x, z), value); else L.furn.delete(key(x, z));
+}
+function placeStairs(plan, x, z, lv, s) {
+  setStairs(plan, x, z, lv, s);
+  for (const [a, b] of stairTiles(x, z, s.dir)) {
+    if (furnBlocked(plan, lv, a, b)) setFurn(plan, a, b, lv, null);
+    setFurn(plan, a, b, lv + 1, null);
+  }
+  const cross = stairsCrossEdges(x, z, s);
+  for (const [a, b, d] of cross.same) setEdge(plan, a, b, d, lv, null);
+  for (const [a, b, d] of cross.above) setEdge(plan, a, b, d, lv + 1, null);
+  for (const [a, b] of stairTiles(x, z, s.dir)) setCell(plan, a, b, lv + 1, null);
+  const [lx, lz] = stairsLanding(x, z, s);
+  if (!getCell(plan, lx, lz, lv + 1)) setCell(plan, lx, lz, lv + 1, { kind: "floor", ...(s.mat ? { mat: s.mat } : {}) });
+}
+function resizePlan(plan, w, d) {
+  plan.w = w; plan.d = d;
+  for (const L of plan.levels.values()) {
+    for (const k of [...L.cells.keys()]) { const [x, z] = unkey(k); if (x >= w || z >= d) L.cells.delete(k); }
+    for (const k of [...L.edges.keys()]) if (!edgeInBounds(plan, ...unekey(k))) L.edges.delete(k);
+    for (const [k, v] of [...L.stairs]) if (!stairsInBounds(plan, ...unkey(k), v.dir)) L.stairs.delete(k);
+    for (const k of [...L.furn.keys()]) { const [x, z] = unkey(k); if (x >= w || z >= d) L.furn.delete(k); }
+  }
+}
+// Moves everything on every level by (dx, dz) tiles. Bounds are not checked: resizePlan crops after.
+function shiftPlan(plan, dx, dz) {
+  for (const L of plan.levels.values()) {
+    for (const v of L.furn.values()) if (v.anchor) { const [ax, az] = unkey(v.anchor); v.anchor = key(ax + dx, az + dz); }
+    if (L.labels) L.labels = new Map([...L.labels].map(([k, v]) => { const [x, z] = unkey(k); return [key(x + dx, z + dz), v]; }));
+    for (const name of ["cells", "furn", "stairs"]) {
+      L[name] = new Map([...L[name]].map(([k, v]) => { const [x, z] = unkey(k); return [key(x + dx, z + dz), v]; }));
+    }
+    L.edges = new Map([...L.edges].map(([k, v]) => { const [x, z, d] = unekey(k); return [ekey(x + dx, z + dz, d), v]; }));
+  }
+}
+// Anchor (ax, az each 0..2) says where the old build sits: 0 = the -x/-z side, 1 = centre, 2 = +x/+z.
+const anchorShift = (oldN, newN, a) => Math.floor((newN - oldN) * a / 2);
+function serialize(plan) {
+  const levels = [];
+  for (const L of plan.levels.values()) {
+    const cells = [...L.cells].map(([k, v]) => { const [x, z] = unkey(k); return { x, z, ...v }; });
+    const edges = [...L.edges].map(([k, v]) => { const [x, z, dir] = unekey(k); return { x, z, dir, ...v }; });
+    const stairs = [...L.stairs].map(([k, v]) => { const [x, z] = unkey(k); return { x, z, ...v }; });
+    const furn = [...L.furn].map(([k, v]) => { const [x, z] = unkey(k); return { x, z, ...v }; });
+    const labels = [...(L.labels || [])].map(([k, text]) => { const [x, z] = unkey(k); return { x, z, text }; });
+    if (cells.length || edges.length || stairs.length || furn.length || labels.length) levels.push({ level: L.level, cells, edges, stairs, furn, ...(labels.length ? { labels } : {}) });
+  }
+  levels.sort((a, b) => a.level - b.level);
+  const strip = ({ builtin, ...r }) => r;
+  return { version: 5, w: plan.w, d: plan.d, palette: { materials: plan.palette.materials.map(strip),
+    furnishings: plan.palette.furnishings.map(strip), overrides: plan.palette.overrides }, levels };
+}
+// v2 stored walls/doors as whole tiles. GUESS at intent: each wall tile becomes the edge
+// running toward its +x / +z wall neighbour, so a run of tiles from 0..4 becomes one wall
+// line from corner 0 to corner 4, and a closed ring of wall tiles becomes a closed room.
+// A wall tile with no wall neighbours becomes a single "\" edge.
+function migrateTileWalls(cells) {
+  const walls = new Map(cells.filter(c => EDGE_KINDS.has(c.kind)).map(c => [key(c.x, c.z), c]));
+  const edges = [];
+  for (const c of walls.values()) {
+    const { x, z, kind, ...rest } = c;
+    const px = walls.has(key(x + 1, z)), pz = walls.has(key(x, z + 1));
+    const lonely = !px && !pz && !walls.has(key(x - 1, z)) && !walls.has(key(x, z - 1));
+    if (px || lonely) edges.push({ ...rest, x, z, dir: "x", kind });
+    if (pz) edges.push({ ...rest, x, z, dir: "z", kind });
+  }
+  return { cells: cells.filter(c => !EDGE_KINDS.has(c.kind)), edges };
+}
+function deserialize(o) {
+  // v1 used {w, h, floors:[{z, cells:[{x, y}]}]} with y on the ground; map it onto v2.
+  if ((o.version | 0) < 2) o = { version: 2, w: o.w, d: o.h,
+    levels: (o.floors || []).map(f => ({ level: f.z, cells: (f.cells || []).map(({ x, y, ...r }) => ({ x, z: y, ...r })) })) };
+  const old = (o.version | 0) < 3;
+  const plan = createPlan(Math.max(1, o.w | 0), Math.max(1, o.d | 0));
+  // Custom palette entries travel with the plan. A custom id that clashes with a default is dropped.
+  const taken = new Set([...DEFAULT_MATERIALS, ...DEFAULT_FURNISHINGS].map(m => m.id));
+  for (const m of o.palette?.materials || []) {
+    const id = slug(m.id || m.name || ""); if (!id || taken.has(id)) continue; taken.add(id);
+    plan.palette.materials.push({ id, name: String(m.name || id), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "#888888",
+      floor: m.floor !== false, walls: !!m.walls, ...(cleanRecipe(m.recipe, true) ? { recipe: cleanRecipe(m.recipe, true) } : {}) });
+  }
+  for (const f of o.palette?.furnishings || []) {
+    const id = slug(f.id || f.name || ""); if (!id || taken.has(id)) continue; taken.add(id);
+    plan.palette.furnishings.push({ id, name: String(f.name || id), label: String(f.label || id).slice(0, 4).toUpperCase(),
+      color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#888888", cx: clampLimit(f.cx), cz: clampLimit(f.cz), half: !!f.half, surface: !!f.surface, ...(f.selfStack ? { selfStack: true } : {}), ...(f.counter ? { counter: true } : {}),
+      ...(SHAPES.includes(f.shape) && f.shape !== "box" ? { shape: f.shape } : {}), ...(cleanRecipe(f.recipe, false) ? { recipe: cleanRecipe(f.recipe, false) } : {}),
+      ...(Array.isArray(f.size) && f.size.length === 2 ? { size: f.size.map(n => Math.max(1, Math.min(4, n | 0))) } : {}),
+      ...(f.h > 0 && f.h <= 3 ? { h: +f.h } : {}), ...(typeof f.group === "string" ? { group: f.group.slice(0, 30) } : {}) });
+  }
+  for (const [k, ov0] of Object.entries(o.palette?.overrides || {})) {
+    const o2 = ov0;
+    const [type, id] = k.split(":");
+    const base = (type === "mat" ? DEFAULT_MATERIALS : type === "furn" ? DEFAULT_FURNISHINGS : []).find(m => m.id === id);
+    if (!base || !o2 || typeof o2 !== "object") continue;
+    const ov = {};
+    if (typeof o2.name === "string" && o2.name.trim()) ov.name = o2.name.trim();
+    if (/^#[0-9a-f]{6}$/i.test(o2.color)) ov.color = o2.color;
+    if (type === "mat") { if ("floor" in o2) ov.floor = !!o2.floor; if ("walls" in o2) ov.walls = !!o2.walls; }
+    else { if (o2.label) ov.label = String(o2.label).slice(0, 4).toUpperCase(); if (o2.cx) ov.cx = clampLimit(o2.cx); if (o2.cz) ov.cz = clampLimit(o2.cz); if ("half" in o2) ov.half = !!o2.half; if ("surface" in o2) ov.surface = !!o2.surface; if ("counter" in o2) ov.counter = !!o2.counter; if (SHAPES.includes(o2.shape)) ov.shape = o2.shape; }
+    if (cleanRecipe(o2.recipe, type === "mat")) ov.recipe = cleanRecipe(o2.recipe, type === "mat");
+    plan.palette.overrides[k] = ov;
+  }
+  for (const L0 of o.levels || []) {
+    const lv = L0.level | 0;
+    const L = old ? migrateTileWalls(L0.cells || []) : L0;
+    for (const s of L0.stairs || []) {             // stairs first, so the placement rules apply to the rest
+      const { x, z, ...rest } = s;
+      if (rest.dir !== "x" && rest.dir !== "z") continue;
+      setStairs(plan, x | 0, z | 0, lv, { ...rest, kind: "stairs", rev: !!rest.rev });
+    }
+    for (const c of L.cells || []) {
+      const { x, z, ...rest } = c;
+      setCell(plan, x | 0, z | 0, lv, TILE_KINDS.has(rest.kind) ? rest : { ...rest, kind: "floor" });
+    }
+    for (const e of L.edges || []) {
+      const { x, z, dir, ...rest } = e;
+      if (dir !== "x" && dir !== "z") continue;
+      setEdge(plan, x | 0, z | 0, dir, lv, EDGE_KINDS.has(rest.kind) ? rest : { ...rest, kind: "wall" });
+    }
+    for (const f of L0.furn || []) {
+      const { x, z, ...rest } = f;
+      const ids = [rest.id, ...(Array.isArray(rest.stack) ? rest.stack : [])].filter(Boolean)
+        .map(i => FURN_ALIASES[i] || String(i)).slice(0, STACK_MAX);
+      const meta = { ...((rest.rot | 0) % 4 ? { rot: (rest.rot | 0) % 4 } : {}), ...(rest.corner ? { corner: true } : {}),
+        ...(typeof rest.anchor === "string" && /^-?\d+,-?\d+$/.test(rest.anchor) ? { anchor: rest.anchor } : {}),
+        ...(typeof rest.upper === "string" && rest.upper ? { upper: FURN_ALIASES[rest.upper] || rest.upper } : {}) };
+      if (ids.length) setFurn(plan, x | 0, z | 0, lv, makeFurn(meta.anchor ? ids.slice(0, 1) : ids, meta));
+    }
+    for (const l of L0.labels || []) {
+      const text = String(l.text || "").trim().slice(0, LABEL_MAX);
+      if (text) getLevel(plan, lv, true).labels.set(key(l.x | 0, l.z | 0), text);
+    }
+  }
+  return plan;                                     // half-built multi-tile pieces are tidied by save()
+}
+
+// ---- Projection --------------------------------------------------
+// World (x, z, level, h px above that level) -> screen before camera. Corner (0,0) is the origin.
+const toScreen = (x, z, lv, h = 0) => ({ sx: (x - z) * TILE_W / 2, sy: (x + z) * TILE_H / 2 - lv * LEVEL_RISE - h });
+function toGround(sx, sy, lv) {               // inverse of toScreen at h = 0
+  const a = sx / (TILE_W / 2), b = (sy + lv * LEVEL_RISE) / (TILE_H / 2);
+  return { x: (a + b) / 2, z: (b - a) / 2 };
+}
+function lineCells(a, b) {                     // Bresenham between two tiles, inclusive
+  const out = []; let x = a.x, z = a.z;
+  const dx = Math.abs(b.x - x), dz = -Math.abs(b.z - z), sx = x < b.x ? 1 : -1, sz = z < b.z ? 1 : -1;
+  let err = dx + dz;
+  for (;;) {
+    out.push({ x, z });
+    if (x === b.x && z === b.z) return out;
+    const e2 = 2 * err;
+    if (e2 >= dz) { err += dz; x += sx; }
+    if (e2 <= dx) { err += dx; z += sz; }
+  }
+}
+// Nearest edge of a given direction to a ground point: snap across the edge, floor along it.
+function pickEdge(g, dir) {
+  if (!g) return null;
+  const e = dir === "x"
+    ? { x: Math.floor(g.x), z: Math.round(g.z), dir }
+    : { x: Math.round(g.x), z: Math.floor(g.z), dir };
+  e.dist = dir === "x" ? Math.abs(g.z - e.z) : Math.abs(g.x - e.x);
+  return edgeInBounds(plan, e.x, e.z, dir) ? e : null;
+}
+// Edges along one grid line, from the start edge to wherever the pointer projects onto that line.
+function lineEdges(start, g) {
+  const out = [];
+  if (!start || !g) return out;
+  if (start.dir === "x") {
+    const end = Math.max(0, Math.min(plan.w - 1, Math.floor(g.x))), s = Math.sign(end - start.x) || 1;
+    for (let x = start.x; ; x += s) { out.push({ x, z: start.z, dir: "x" }); if (x === end) break; }
+  } else {
+    const end = Math.max(0, Math.min(plan.d - 1, Math.floor(g.z))), s = Math.sign(end - start.z) || 1;
+    for (let z = start.z; ; z += s) { out.push({ x: start.x, z, dir: "z" }); if (z === end) break; }
+  }
+  return out;
+}
+// Tile rectangle spanned by two tiles, inclusive.
+const rectOf = (a, b) => ({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) });
+// The edges around a tile rectangle's outside.
+function rectPerimeter({ x0, x1, z0, z1 }) {
+  const out = [];
+  for (let x = x0; x <= x1; x++) out.push([x, z0, "x"], [x, z1 + 1, "x"]);
+  for (let z = z0; z <= z1; z++) out.push([x0, z, "z"], [x1 + 1, z, "z"]);
+  return out;
+}
+
+// ---- App state ---------------------------------------------------
+const STORE_KEY = "pz-planner-poc";
+let plan = load() || createPlan(20, 20);
+let level = 0, tool = "brush", kind = "wall", orient = "x", stairRev = false;
+// Selected palette entry per kind.
+const sel = { floor: "wood", wall: "wood", door: "wood", window: "wood", halfwall: "wood", railing: "wood", gate: "wood", stairs: "wood", furn: "bed" };
+const cam = { x: 0, y: 0, zoom: 1 };
+let hover = null;            // {g: fractional ground point, tile: {x,z}|null} on the active level
+let stroke = null;           // {layer: "tile"|"edge"|"stairs", value, dir?, start?, startG?, done?}
+let pan = null;
+let mouse = null;            // last pointer position in CSS px, for the drag size label
+let cut = 0, cutTarget = 0;  // 0 = full walls, 1 = cut-away
+let cutAll = false, cutSet = new Set(), flatFurn = false;   // Shift: all walls low; room: only cutSet; Ctrl: flat furnishings
+const FLAT_H = 3;                                        // collapsed furnishing height in px
+const ROOM_KINDS = new Set(["wall", "door", "window"]);  // what closes in a room
+const ROOM_MAX = 4000;
+// The room under (hx, hz) on the current level: flood fill that walls, doors and windows stop.
+// Reaching the map's edge means it is open ground, not a room (null). Returns the edges that
+// hide part of the room: on screen they overlap a room tile, sit in front of it, and are close
+// enough in front for their height to cover it. Back walls never pass that test, so they stay up.
+// The tiles of the room around (hx, hz) on level lv, or null on open ground.
+function roomTiles(hx, hz, lv = level) {
+  const E = getLevel(plan, lv)?.edges, closed = (x, z, d) => ROOM_KINDS.has(E?.get(ekey(x, z, d))?.kind);
+  if (!E) return null;
+  const seen = new Set([key(hx, hz)]), todo = [[hx, hz]];
+  while (todo.length) {
+    const [x, z] = todo.pop();
+    for (const [nx, nz, ex, ez, d] of [[x + 1, z, x + 1, z, "z"], [x - 1, z, x, z, "z"], [x, z + 1, x, z + 1, "x"], [x, z - 1, x, z, "x"]]) {
+      if (closed(ex, ez, d)) continue;
+      if (nx < 0 || nz < 0 || nx >= plan.w || nz >= plan.d) return null;
+      const k = key(nx, nz); if (seen.has(k)) continue;
+      if (seen.size >= ROOM_MAX) return null;
+      seen.add(k); todo.push([nx, nz]);
+    }
+  }
+  return seen;
+}
+function roomCut(hx, hz) {
+  const E = getLevel(plan, level)?.edges, room = roomTiles(hx, hz);
+  if (!E || !room) return null;
+  const cols = new Map();                           // screen column x-z -> tile depths x+z+1
+  for (const k of room) { const [x, z] = unkey(k), c = x - z; if (!cols.has(c)) cols.set(c, []); cols.get(c).push(x + z + 1); }
+  const reach = WALL_H / (TILE_H / 2) + 1;          // how many depth steps a full wall can cover
+  const test = (x, z, d) => {
+    const depth = x + z + 0.5, c0 = d === "x" ? x - z : x - z - 1;
+    for (const c of [c0, c0 + 1]) for (const t of cols.get(c) || []) if (depth > t && depth - t < reach) return true;
+    return false;
+  };
+  const out = new Set();
+  for (const k of E.keys()) if (test(...unekey(k))) out.add(k);
+  out.test = test;                                  // also for edges not built yet (hover ghost)
+  return out;
+}
+const undo = [], redo = [];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), mainCtx = cv.getContext("2d"), hud = $("hud");
+let rz = null;                     // resize dialog state {w, d, ax, az, cam} while it is open
+let pickHook = null, lastWallH = 0;   // middle-click picker (see pickAt)
+let ctx = mainCtx;                 // swapped to the layer canvas while lower floors are drawn
+const layer = document.createElement("canvas"), layerCtx = layer.getContext("2d");
+const modStairs = () => $("chkModStairs").checked;
+
+// Gate halves that lost their other half (cropped, overwritten, cut by stairs) go too.
+function cleanGates(p) {
+  for (const L of p.levels.values()) for (const [k, v] of [...L.edges]) {
+    if (v.kind !== "gate") continue;
+    const [x, z, d] = unekey(k), [ox, oz] = v.part === 1 ? prevEdge(x, z, d) : nextEdge(x, z, d), o = L.edges.get(ekey(ox, oz, d));
+    if (o?.kind !== "gate" || (o.part === 1) === (v.part === 1) || o.mat !== v.mat) L.edges.delete(k);
+  }
+}
+function save() { cleanMultis(plan); cleanGates(plan); if (typeof showFile === "function") { dirty = true; showFile(); } try { localStorage.setItem(STORE_KEY, JSON.stringify(serialize(plan))); } catch {} }
+function load() {
+  try { const s = localStorage.getItem(STORE_KEY); return s ? deserialize(JSON.parse(s)) : null; } catch { return null; }
+}
+function checkpoint() { undo.push(JSON.stringify(serialize(plan))); if (undo.length > 100) undo.shift(); redo.length = 0; }
+function stepHistory(from, to) {
+  if (!from.length) return;
+  to.push(JSON.stringify(serialize(plan)));
+  plan = deserialize(JSON.parse(from.pop())); save(); syncUI(); requestRender();
+}
+
+// ---- Camera ------------------------------------------------------
+function fit(x0 = 0, x1 = plan.w, z0 = 0, z1 = plan.d) {
+  const barH = $("bar").offsetHeight, W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const spanW = (W + D) * TILE_W / 2, spanH = (W + D) * TILE_H / 2 + WALL_H;
+  const midX = (cx - cz) * TILE_W / 2, midY = (cx + cz) * TILE_H / 2 - level * LEVEL_RISE - WALL_H / 2;
+  const left = rz ? $("resizeDlg").offsetWidth + 24 : 0;          // keep clear of the resize dialog
+  const viewW = innerWidth - ($("palette").hidden ? 0 : PANEL_W) - left;
+  cam.zoom = Math.max(0.2, Math.min(2.5, Math.min(viewW / spanW, (innerHeight - barH) / spanH) * 0.85));
+  cam.x = left + viewW / 2 - midX * cam.zoom;
+  cam.y = barH + (innerHeight - barH) / 2 - midY * cam.zoom;
+}
+const toWorld = (mx, my) => ({ sx: (mx - cam.x) / cam.zoom, sy: (my - cam.y) / cam.zoom });
+
+// ---- Rendering ---------------------------------------------------
+function resizeCanvas() {
+  const dpr = devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+}
+function diamondPath(x, z, lv, h = 0) {
+  const { sx, sy } = toScreen(x, z, lv, h);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy); ctx.lineTo(sx + TILE_W / 2, sy + TILE_H / 2);
+  ctx.lineTo(sx, sy + TILE_H); ctx.lineTo(sx - TILE_W / 2, sy + TILE_H / 2); ctx.closePath();
+}
+function poly(pts, fill, edge) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1 / cam.zoom; ctx.stroke();
+}
+// Axis-aligned box over ground rect [x0,x1]×[z0,z1], from h0 to h1 px. Only the faces the
+// camera sees are drawn: +z (screen lower-left), +x (screen lower-right) and the top.
+function drawBox(x0, x1, z0, z1, lv, h0, h1, c) {
+  const P = (x, z, h) => { const s = toScreen(x, z, lv, h); return [s.sx, s.sy]; };
+  if (h1 - h0 > 0.5) {
+    poly([P(x0, z1, h0), P(x1, z1, h0), P(x1, z1, h1), P(x0, z1, h1)], c.left, c.edge);
+    poly([P(x1, z1, h0), P(x1, z0, h0), P(x1, z0, h1), P(x1, z1, h1)], c.right, c.edge);
+  }
+  poly([P(x0, z0, h1), P(x1, z0, h1), P(x1, z1, h1), P(x0, z1, h1)], c.top, c.edge);
+}
+// A slab on edge (x,z,dir) covering u0..u1 along the edge (0..1 is the edge itself;
+// walls overhang by half their thickness so neighbouring walls meet at corners).
+function edgeSlab(x, z, dir, lv, u0, u1, h0, h1, c, thick = WALL_T) {
+  const t = thick / 2;
+  if (dir === "x") drawBox(x + u0, x + u1, z - t, z + t, lv, h0, h1, c);
+  else             drawBox(x - t, x + t, z + u0, z + u1, lv, h0, h1, c);
+}
+const matStyle = (v, fallback) => { const m = v.mat && matById(v.mat); return m ? styleFor(m.color) : v.mat ? styleFor("#888888") : fallback; };
+function drawEdge(x, z, dir, lv, v, wallH) {
+  const t = WALL_T / 2, W = matStyle(v, KINDS.wall), cutting = wallH <= CUT_H + 0.5;
+  const S = (u0, u1, h0, h1, c, th) => edgeSlab(x, z, dir, lv, u0, u1, h0, h1, c, th);
+  switch (v.kind) {
+    case "door": {
+      const D = matStyle(v, KINDS.door);
+      S(JAMB_W, 1 - JAMB_W, 0, 3, D);                                 // threshold
+      S(-t, JAMB_W, 0, wallH, cutting ? W : D);                       // frame posts
+      S(1 - JAMB_W, 1 + t, 0, wallH, cutting ? W : D);
+      if (wallH > DOOR_H) S(JAMB_W, 1 - JAMB_W, DOOR_H, wallH, W);    // lintel
+      return;
+    }
+    case "window": {                                                  // wall with a square hole
+      const C = matStyle(v, KINDS.window), top = Math.min(wallH, DOOR_H);
+      if (wallH <= SILL_H) return S(-t, 1 + t, 0, wallH, C);
+      S(-t, 1 + t, 0, SILL_H, C);                                     // below the sill
+      S(-t, WIN_U0, SILL_H, wallH, C);                                // sides
+      S(WIN_U0, WIN_U1, SILL_H, top, KINDS.glass, 0.03);              // glass
+      S(WIN_U1, 1 + t, SILL_H, wallH, C);
+      if (wallH > DOOR_H) S(WIN_U0, WIN_U1, DOOR_H, wallH, C);        // header
+      return;
+    }
+    case "halfwall": return S(-t, 1 + t, 0, Math.min(wallH, HALF_H), matStyle(v, KINDS.halfwall));
+    case "railing": {                                                 // shown as Fence: bars, solid, or a farm gate
+      const R = matStyle(v, KINDS.railing), h = Math.min(wallH, RAIL_H), p = 0.045;
+      if (v.style === "solid") return S(-p, 1 + p, 0, h, R, RAIL_T);
+      if (v.style === "farmgate") {                                   // 1 slot, round top, hanging clear of the floor and posts
+        const P = 0.12, g = GATE_GAP * 0.6, arch = u => h * 0.78 + h * 0.3 * Math.sin(Math.PI * (u - P) / (1 - 2 * P));
+        if (h <= g + 4) return S(P, 1 - P, 0, Math.max(2, h), R, GATE_T);
+        S(P, 1 - P, g, g + 3, R, GATE_T);
+        const N = 7; let prev = null;
+        for (let i = 0; i <= N; i++) {
+          const u = P + (1 - 2 * P) * i / N, top = Math.min(wallH, arch(u));
+          S(u - 0.025, u + 0.025, g, top, R, GATE_T);
+          if (prev) S(prev.u, u, Math.min(prev.top, top) - 3, Math.max(prev.top, top), R, GATE_T);   // stepped arch rail
+          prev = { u, top };
+        }
+        return;
+      }
+      for (const u of [0, 1]) S(u - p, u + p, 0, h, R, RAIL_T + 0.02);   // posts
+      if (h > 6) { S(-p, 1 + p, h - 4, h, R, RAIL_T); S(-p, 1 + p, 2, 5, R, RAIL_T); }   // top and bottom rails
+      for (let i = 1; i < 6; i++) S(i / 6 - 0.022, i / 6 + 0.022, 2, h, R, RAIL_T - 0.01);   // bars
+      return;
+    }
+    case "gate": {                                                    // part 0 draws the whole two-slot gate
+      if (v.part === 1) return;
+      const G = matStyle(v, KINDS.gate), top = Math.min(wallH, GATE_H), P = GATE_PAD;
+      if (top <= GATE_GAP + 4) return S(P, 2 - P, 0, Math.max(2, top), G, GATE_T);   // cut away: a low strip
+      if (v.style === "solid") return S(P, 2 - P, GATE_GAP, top, G, GATE_T);
+      S(P, 2 - P, GATE_GAP, GATE_GAP + 3, G, GATE_T);                  // bottom and top rails
+      if (v.style === "grid") for (const k of [0.25, 0.5, 0.75]) { const h = GATE_GAP + (top - GATE_GAP) * k; S(P, 2 - P, h - 1.5, h + 1.5, G, GATE_T); }
+      for (let i = 0; i <= 10; i++) { const u = P + (2 - 2 * P) * i / 10; S(u - 0.03, u + 0.03, GATE_GAP, top, G, GATE_T); }   // bars
+      S(P, 2 - P, top - 3, top, G, GATE_T);
+      return;
+    }
+    default: return S(-t, 1 + t, 0, wallH, W);
+  }
+}
+// One tile of a stair run: its share of the steps, each a box from the floor up.
+// Steps are drawn in increasing axis order, which is back-to-front for both directions.
+// The top tile (step 3) is open underneath: floating treads held up by two pillars at its
+// high corners. Steps 1 and 2 are solid.
+// part: "all", "pillars" or "steps", so furnishings under step 3 can sort between them.
+function drawStairTile(sx, sz, s, i, lv, scale, part = "all") {
+  const C = matStyle(s, KINDS.stairs), n = STAIR_LEN * STEPS_PER_TILE, inset = 0.06, rise = LEVEL_RISE * scale / n;
+  const top = i === (s.rev ? STAIR_LEN - 1 : 0);
+  // box along the run (a0..a1, measured from the run's start) and across it (c0..c1)
+  const box = (a0, a1, c0, c1, h0, h1) => s.dir === "x"
+    ? drawBox(sx + a0, sx + a1, sz + c0, sz + c1, lv, h0, h1, C)
+    : drawBox(sx + c0, sx + c1, sz + a0, sz + a1, lv, h0, h1, C);
+  const pillars = () => {
+    const p = 0.1, a0 = s.rev ? STAIR_LEN - p : 0, hTop = Math.max(2, LEVEL_RISE * scale - 1.5 * rise);
+    box(a0, a0 + p, inset, inset + p, 0, hTop);
+    box(a0, a0 + p, 1 - inset - p, 1 - inset, 0, hTop);
+  };
+  if (part === "pillars") { if (top) pillars(); return; }
+  const withPillars = part === "all" && top;
+  if (withPillars && !s.rev) pillars();            // pillars at the back end: draw them first
+  for (let j = i * STEPS_PER_TILE; j < (i + 1) * STEPS_PER_TILE; j++) {
+    const frac = s.rev ? (j + 1) / n : (n - j) / n;
+    const h = Math.max(2, frac * LEVEL_RISE * scale);
+    const a0 = j / STEPS_PER_TILE, a1 = (j + 1) / STEPS_PER_TILE;
+    box(a0, a1, inset, 1 - inset, top ? Math.max(0, h - 1.5 * rise) : 0, h);
+  }
+  if (withPillars && s.rev) pillars();             // pillars at the front end: draw them last
+}
+function drawTile(x, z, lv, v) {
+  const c = matStyle(v, KINDS.floor);
+  diamondPath(x, z, lv); ctx.fillStyle = c.top; ctx.fill();
+  ctx.strokeStyle = c.edge; ctx.lineWidth = 1 / cam.zoom; ctx.stroke();
+}
+// Furnishing: a box with its 3-letter label in a circle, painted on both camera-facing sides.
+// Neighbouring tiles of the same furnishing merge into blocks no bigger than its connect limit.
+// Greedy, in row order: each unclaimed tile starts a block, grown along x then z, trying the
+// limit both ways round and keeping the bigger result.
+function groupFurn(furn) {
+  const left = new Map(furn), out = [];
+  for (const [k, v] of furn) if (v.anchor) {           // multi-tile pieces are their own block
+    left.delete(k);
+    if (k !== v.anchor) continue;
+    const [x, z] = unkey(k), [w, d] = footprint(v.id, v.rot || 0);
+    out.push({ x, z, w, d, v });
+  }
+  // Counter corners: a counter with counter neighbours along both x and z is a corner piece of
+  // its own; its back sides are the outside of the L (away from each arm).
+  const ctr = (a, b) => { const u = furn.get(key(a, b)); return !!u && !u.anchor && isCounter(u.id); };
+  for (const [k, v] of [...left]) {
+    if (!isCounter(v.id)) continue;
+    const [x, z] = unkey(k), ax = ctr(x + 1, z) ? 1 : ctr(x - 1, z) ? -1 : 0, az = ctr(x, z + 1) ? 1 : ctr(x, z - 1) ? -1 : 0;
+    if (ax && az) { left.delete(k); out.push({ x, z, w: 1, d: 1, v, cornerBacks: [ax > 0 ? "xmin" : "xmax", az > 0 ? "zmin" : "zmax"] }); }
+  }
+  const tiles = [...left.keys()].map(unkey).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (const [x, z] of tiles) {
+    const k0 = key(x, z), v = left.get(k0); if (!v) continue;
+    const f = furnById(v.id), A = clampLimit(f?.cx), B = clampLimit(f?.cz);
+    // Identical stacks, same way round, merge; corners never. Counter runs join whichever way they face.
+    const rotSig = u => isCounter(u.id) ? "" : "@" + (u.rot || 0);
+    const sig = furnStack(v).join("|") + rotSig(v) + (v.corner && !isCounter(v.id) ? "c" + k0 : "");
+    const same = (a, b) => { const u = left.get(key(a, b)); return !!u && !(u.corner && !isCounter(u.id)) && furnStack(u).join("|") + rotSig(u) === sig; };
+    let best = null;
+    for (const [mx, mz] of [[A, B], [B, A]]) {
+      let w = 1; while (w < mx && same(x + w, z)) w++;
+      let d = 1;
+      while (d < mz) { let ok = true; for (let i = 0; i < w; i++) if (!same(x + i, z + d)) { ok = false; break; } if (!ok) break; d++; }
+      if (!best || w * d > best.w * best.d) best = { w, d };
+    }
+    for (let i = 0; i < best.w; i++) for (let j = 0; j < best.d; j++) left.delete(key(x + i, z + j));
+    out.push({ x, z, w: best.w, d: best.d, v });
+  }
+  return out;
+}
+// Wall-like edges a half-depth piece can lean against.
+const LEAN_KINDS = new Set(["wall", "window", "halfwall"]);
+// Which side of a w×d block a half-depth piece backs onto: the long side with the most wall
+// along it (any side for a single tile). Ties and no walls at all go to the back (−z, then −x).
+function leanSide(x, z, w, d, lv) {
+  const E = getLevel(plan, lv)?.edges;
+  const wallAt = (ex, ez, dir) => LEAN_KINDS.has(E?.get(ekey(ex, ez, dir))?.kind);
+  const count = side => {
+    let n = 0;
+    if (side === "zmin" || side === "zmax") for (let i = 0; i < w; i++) n += wallAt(x + i, side === "zmin" ? z : z + d, "x");
+    else for (let j = 0; j < d; j++) n += wallAt(side === "xmin" ? x : x + w, z + j, "z");
+    return n;
+  };
+  const sides = w > d ? ["zmin", "zmax"] : d > w ? ["xmin", "xmax"] : ["zmin", "xmin", "zmax", "xmax"];
+  let best = sides[0], bestN = count(best);
+  for (const sd of sides.slice(1)) { const n = count(sd); if (n > bestN) { best = sd; bestN = n; } }
+  return best;
+}
+// Draws a tile's (or merged block's) whole stack, bottom to top.
+function drawFurn(x, z, lv, v, w = 1, d = 1, blk = null, upper = false) {
+  let y = upper ? 2 * SLOT_H() : 0;
+  drawRot = v?.rot || 0;
+  furnFront = v;                                   // the bottom item shows which way it faces
+  for (const id of furnStack(v)) {
+    pickClear();
+    y += drawFurnItem(x, z, lv, id, w, d, y, isCounter(id) && y === (upper ? 2 * SLOT_H() : 0) ? counterShape(x, z, w, d, lv, v, blk) : null, upper ? SLOT_H() : 0);
+    furnFront = null; pickHook?.({ type: "furn", id, v }); if (flatFurn) break;   // flat: bottom item only
+  }
+  furnFront = null;
+}
+// Counter geometry: boxes 3/4 deep against the back side(s), plus which way the front faces.
+const BACK_TO_ROT = { zmin: 0, xmax: 1, zmax: 2, xmin: 3 };
+function counterShape(x, z, w, d, lv, v, blk) {
+  const D = COUNTER_D, g = WALL_T / 2, x1 = x + w, z1 = z + d;
+  if (blk?.cornerBacks) {
+    const [xb, zb] = blk.cornerBacks;
+    const zbox = zb === "zmin" ? [x, x1, z + g, z + g + D] : [x, x1, z1 - g - D, z1 - g];
+    const xbox = xb === "xmin" ? [x + g, x + g + D, 0, 0] : [x1 - g - D, x1 - g, 0, 0];
+    if (zb === "zmin") { xbox[2] = zbox[3]; xbox[3] = z1; } else { xbox[2] = z; xbox[3] = zbox[2]; }
+    const boxes = [zbox, xbox].sort((a, b) => (a[0] + a[1] + a[2] + a[3]) - (b[0] + b[1] + b[2] + b[3]));
+    return { boxes, fronts: [(BACK_TO_ROT[xb] + 2) % 4, (BACK_TO_ROT[zb] + 2) % 4] };
+  }
+  // A run backs onto the long side with walls along it; with no wall, onto the side behind its front.
+  const E = getLevel(plan, lv)?.edges, wallAt = (ex, ez, dir) => LEAN_KINDS.has(E?.get(ekey(ex, ez, dir))?.kind);
+  const count = sd => { let n = 0;
+    if (sd === "zmin" || sd === "zmax") for (let i = 0; i < w; i++) n += wallAt(x + i, sd === "zmin" ? z : z1, "x");
+    else for (let j = 0; j < d; j++) n += wallAt(sd === "xmin" ? x : x1, z + j, "z");
+    return n; };
+  const sides = w > d ? ["zmin", "zmax"] : d > w ? ["xmin", "xmax"] : ["zmin", "xmin", "zmax", "xmax"];
+  const fromRot = Object.keys(BACK_TO_ROT).find(sd => BACK_TO_ROT[sd] === (((v.rot || 0) + 2) % 4));
+  let side = sides.includes(fromRot) ? fromRot : sides[0], best = 0;
+  for (const sd of sides) { const n = count(sd); if (n > best) { best = n; side = sd; } }
+  const box = side === "zmin" ? [x, x1, z + g, z + g + D] : side === "zmax" ? [x, x1, z1 - g - D, z1 - g]
+            : side === "xmin" ? [x + g, x + g + D, z, z1] : [x1 - g - D, x1 - g, z, z1];
+  return { boxes: [box], fronts: [(BACK_TO_ROT[side] + 2) % 4] };
+}
+function drawFurnItem(x, z, lv, id, w, d, y0, shape = null, hOver = 0) {
+  const f = furnById(id) || { label: "???", color: "#888888" }, c = styleFor(f.color);
+  const H = flatFurn ? FLAT_H : hOver || (f.h || 0.9) * UNIT_Y;
+  let x0 = x + FURN_INSET, x1 = x + w - FURN_INSET, z0 = z + FURN_INSET, z1 = z + d - FURN_INSET;
+  if (!shape && f.shape && f.shape !== "box" && !flatFurn) return drawShape(f, c, x, z, w, d, lv, y0, H);
+  if (shape) {                                     // counters: one or two boxes; badges go on the front-most
+    for (const b of shape.boxes.slice(0, -1)) drawBox(b[0], b[1], b[2], b[3], lv, y0, y0 + H, c);
+    [x0, x1, z0, z1] = shape.boxes[shape.boxes.length - 1];
+    if (furnFront) furnFront = { ...furnFront, rot: shape.fronts[0], corner: false, fronts: shape.fronts };
+  } else if (f.half) {                                    // half-depth, backed onto the nearest wall
+    const g = 0.08, D = 0.42, side = leanSide(x, z, w, d, lv);
+    x0 = x + 0.05; x1 = x + w - 0.05; z0 = z + 0.05; z1 = z + d - 0.05;
+    if (side === "zmin") { z0 = z + g; z1 = z0 + D; }
+    else if (side === "zmax") { z1 = z + d - g; z0 = z1 - D; }
+    else if (side === "xmin") { x0 = x + g; x1 = x0 + D; }
+    else { x1 = x + w - g; x0 = x1 - D; }
+  }
+  drawBox(x0, x1, z0, z1, lv, y0, y0 + H, c);
+  if (furnFront) drawFront(furnFront, x0, x1, z0, z1, lv, y0, H);
+  if (flatFurn) return H;                          // collapsed outline: no badges
+  // Each face gets a local frame: u runs along the face (one tile = UNIT px), v runs down the screen.
+  // The badge shrinks to fit narrow faces.
+  const badge = (cx, cy, ux, uy, faceW) => {
+    const r = Math.max(4, Math.min(11, faceW * UNIT / 2 - 2, H / 2 - 2));
+    ctx.save(); ctx.transform(ux / UNIT, uy / UNIT, 0, 1, cx, cy);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#f2eee4"; ctx.fill(); ctx.lineWidth = 2 * r / 11; ctx.strokeStyle = c.edge; ctx.stroke();
+    ctx.fillStyle = "#222"; ctx.font = `bold ${((f.label.length > 3 ? 6.4 : 8) * r / 11).toFixed(1)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(f.label, 0, 0.5); ctx.restore();
+  };
+  const a = toScreen((x0 + x1) / 2, z1, lv, y0 + H / 2);          // +z face, runs along +x
+  badge(a.sx, a.sy, TILE_W / 2, TILE_H / 2, x1 - x0);
+  const b = toScreen(x1, (z0 + z1) / 2, lv, y0 + H / 2);          // +x face, runs along -z
+  badge(b.sx, b.sy, TILE_W / 2, -TILE_H / 2, z1 - z0);
+  return H;
+}
+let furnFront = null, drawRot = 0;
+const SHAPE_NAMES = { box: "Labelled box", table: "Table", roundtable: "Round table", tv: "TV", stove: "Stove / oven", fridge: "Fridge (60s)",
+  fridgeind: "Industrial fridge", couch: "Couch / armchair", chair: "Chair", icefreezer: "Ice freezer" };
+// Shaped furnishings. Parts are laid out in the piece's own frame: a runs along its front
+// (0..W), b runs from its back (0) to its front (D), heights are fractions of H. Then each part
+// is turned by the piece's rotation and drawn back to front.
+function drawShape(f, c, x, z, w, d, lv, y0, H) {
+  const rot = drawRot, W = rot % 2 ? d : w, D = rot % 2 ? w : d, parts = [], marks = [];
+  const world = (a0, a1, b0, b1) => rot === 0 ? [x + a0, x + a1, z + b0, z + b1] : rot === 2 ? [x + W - a1, x + W - a0, z + D - b1, z + D - b0]
+    : rot === 3 ? [x + b0, x + b1, z + W - a1, z + W - a0] : [x + w - b1, x + w - b0, z + a0, z + a1];
+  const box = (a0, a1, b0, b1, h0, h1, col = c) => parts.push([...world(a0, a1, b0, b1), y0 + h0 * H, y0 + h1 * H, col]);
+  const dark = styleFor(shadeHex(f.color, 0.55)), light = styleFor(shadeHex(f.color, 1.15));
+  switch (f.shape) {
+    case "table": {
+      const L = 0.07, i = 0.12;
+      for (const [a, b] of [[i, i], [W - i - L, i], [i, D - i - L], [W - i - L, D - i - L]]) box(a, a + L, b, b + L, 0, 0.88);
+      box(0.04, W - 0.04, 0.04, D - 0.04, 0.88, 1);
+      break;
+    }
+    case "roundtable": {
+      box(0.44, 0.56, 0.44, 0.56, 0, 0.9); box(0.3, 0.7, 0.3, 0.7, 0, 0.04);
+      marks.push(() => { disc(x + w / 2, z + d / 2, 0.44, y0 + 0.9 * H, c.left, c.edge); disc(x + w / 2, z + d / 2, 0.44, y0 + H, c.top, c.edge); });
+      break;
+    }
+    case "tv": box(0.12, W - 0.12, 0.28, 0.44, 0.12, 1); box(W / 2 - 0.12, W / 2 + 0.12, 0.2, 0.52, 0, 0.12, dark); break;
+    case "stove": {
+      box(0.04, W - 0.04, 0.06, D - 0.04, 0, 1);
+      marks.push(() => { for (let i = 0; i < W * 2; i++) for (let j = 0; j < D * 2; j++) {
+        const [cx, , cz] = world(0.27 + i * 0.46 + (W > 1 ? 0 : 0), 0.27 + i * 0.46, 0.3 + j * 0.42, 0.3 + j * 0.42);
+        disc(cx, cz, 0.12, y0 + H, "#2a2c2e", "#111");
+      } });
+      break;
+    }
+    case "fridge": case "fridgeind": {
+      const ind = f.shape === "fridgeind";
+      box(0.06, W - 0.06, 0.08, D - 0.04, 0, 1);
+      marks.push(() => frontLines(world, W, D, y0, H, rot, ind ? null : 0.75, ind, c.edge));
+      break;
+    }
+    case "couch": {
+      box(0, W, 0.05, 0.32, 0, 1);                                  // back
+      box(0.14, W - 0.14, 0.3, D - 0.04, 0, 0.45);                  // seat
+      box(0, 0.16, 0.3, D - 0.02, 0, 0.66); box(W - 0.16, W, 0.3, D - 0.02, 0, 0.66);   // arms
+      break;
+    }
+    case "chair": {
+      const L = 0.05;
+      for (const [a, b] of [[0.24, 0.24], [0.71, 0.24], [0.24, 0.71], [0.71, 0.71]]) box(a, a + L, b, b + L, 0, 0.42);
+      box(0.2, 0.8, 0.2, 0.8, 0.42, 0.48);                          // seat
+      box(0.2, 0.8, 0.2, 0.27, 0.48, 1);                            // back
+      break;
+    }
+    case "icefreezer": {
+      box(0.05, W - 0.05, 0.08, D - 0.06, 0, 0.62);
+      box(0.1, W / 2 - 0.04, 0.14, D - 0.12, 0.62, 1, light); box(W / 2 + 0.04, W - 0.1, 0.14, D - 0.12, 0.62, 1, light);
+      break;
+    }
+  }
+  parts.sort((p, q) => (p[0] + p[1] + p[2] + p[3]) - (q[0] + q[1] + q[2] + q[3]) || p[4] - q[4]);
+  for (const [a0, a1, b0, b1, h0, h1, col] of parts) drawBox(a0, a1, b0, b1, lv, h0, h1, col);
+  for (const m of marks) m();
+  return H;
+}
+function shadeHex(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k)));
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, "0")).join("");
+}
+function disc(cx, cz, r, h, fill, stroke) {          // a flat circle lying on the ground plane at height h
+  ctx.beginPath();
+  for (let i = 0; i <= 20; i++) { const t = i / 20 * Math.PI * 2, p = toScreen(cx + r * Math.cos(t), cz + r * Math.sin(t), level, h); i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy); }
+  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1 / cam.zoom; ctx.stroke();
+}
+// Door seams and handles on a fridge's front, when the front faces the camera (+z or +x).
+// split = freezer line as a fraction of the height (60s fridge); ind = one door per tile with long handles.
+function frontLines(world, W, D, y0, H, rot, split, ind, col) {
+  if (rot !== 0 && rot !== 3) return;
+  const seg = (a, h0, a2, h1) => {             // a along the front face (front plane b = D - 0.04)
+    const [p0x, , p0z] = world(a, a, D - 0.04, D - 0.04), [p1x, , p1z] = world(a2, a2, D - 0.04, D - 0.04);
+    const A = toScreen(p0x, p0z, level, y0 + h0 * H), B = toScreen(p1x, p1z, level, y0 + h1 * H);
+    ctx.moveTo(A.sx, A.sy); ctx.lineTo(B.sx, B.sy);
+  };
+  ctx.save(); ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 1.5 / cam.zoom;
+  if (split) { seg(0.06, split, W - 0.06, split); for (let i = 0; i < W; i++) { seg(i + 0.2, split - 0.08, i + 0.2, split - 0.3); seg(i + 0.2, split + 0.05, i + 0.2, split + 0.15); } }
+  for (let i = 1; i < W; i++) seg(i, 0.02, i, 0.98);                       // door split between tiles
+  if (ind) for (let i = 0; i < W; i++) seg(i + 0.82, 0.25, i + 0.82, 0.8);  // long bar handles
+  ctx.stroke(); ctx.restore();
+}
+// Front marker: an arrow on the top pointing at the front edge, and a dark kick strip along the
+// bottom of the front when that side faces the camera. Corners get both of their fronts.
+function drawFront(v, x0, x1, z0, z1, lv, y0, H) {
+  const rots = v.fronts || [v.rot || 0]; if (v.corner && !v.fronts) rots.push(((v.rot || 0) + 1) % 4);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = y0 + H;
+  ctx.save();
+  for (const r of rots) {
+    const [dx, dz] = ROT_DIRS[r], half = dx ? (x1 - x0) / 2 : (z1 - z0) / 2, px = -dz, pz = dx;
+    const reach = Math.max(0.1, half - 0.08), len = Math.min(0.32, reach), wid = Math.min(0.18, (dx ? z1 - z0 : x1 - x0) / 3);
+    const tip = [cx + dx * reach, cz + dz * reach], base = [tip[0] - dx * len, tip[1] - dz * len];
+    const P = [toScreen(tip[0], tip[1], lv, top), toScreen(base[0] + px * wid, base[1] + pz * wid, lv, top), toScreen(base[0] - px * wid, base[1] - pz * wid, lv, top)];
+    ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)); ctx.closePath();
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fill();
+    if (r === 0 || r === 3) {                        // +z or +x: the front is a visible face
+      const k = Math.min(5, H * 0.18), Q = r === 0
+        ? [toScreen(x0, z1, lv, y0), toScreen(x1, z1, lv, y0), toScreen(x1, z1, lv, y0 + k), toScreen(x0, z1, lv, y0 + k)]
+        : [toScreen(x1, z0, lv, y0), toScreen(x1, z1, lv, y0), toScreen(x1, z1, lv, y0 + k), toScreen(x1, z0, lv, y0 + k)];
+      ctx.beginPath(); Q.forEach((p, i) => i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)); ctx.closePath();
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawHole(x, z, lv) {
+  diamondPath(x, z, lv); ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fill();
+  ctx.save(); ctx.setLineDash([4 / cam.zoom, 3 / cam.zoom]); ctx.strokeStyle = "#7a6a55";
+  ctx.lineWidth = 1 / cam.zoom; ctx.stroke(); ctx.restore();
+}
+function drawGrid(lv) {
+  ctx.strokeStyle = "#3a3f44"; ctx.lineWidth = 1 / cam.zoom; ctx.beginPath();
+  for (let i = 0; i <= plan.w; i++) { const a = toScreen(i, 0, lv), b = toScreen(i, plan.d, lv); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }
+  for (let j = 0; j <= plan.d; j++) { const a = toScreen(0, j, lv), b = toScreen(plan.w, j, lv); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }
+  ctx.stroke();
+}
+// Centre lines: an even span has a grid line dead centre; an odd span has a centre tile,
+// so it gets the two lines either side of it.
+const centreLines = n => n % 2 === 0 ? [n / 2] : [(n - 1) / 2, (n + 1) / 2];
+function drawCentreLines(lv) {
+  if (!$("chkCenter").checked) return;
+  ctx.save(); ctx.strokeStyle = "rgba(90,170,220,0.85)"; ctx.lineWidth = 2 / cam.zoom;
+  ctx.setLineDash([8 / cam.zoom, 5 / cam.zoom]); ctx.beginPath();
+  for (const i of centreLines(plan.w)) { const a = toScreen(i, 0, lv), b = toScreen(i, plan.d, lv); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }
+  for (const j of centreLines(plan.d)) { const a = toScreen(0, j, lv), b = toScreen(plan.w, j, lv); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }
+  ctx.stroke(); ctx.restore();
+}
+const withOverlay = (base, over) => {
+  const m = new Map(base || []);
+  if (over) for (const [k, v] of over) v ? m.set(k, v) : m.delete(k);
+  return m;
+};
+// Painter's order from ground footprints [x0,x1,z0,z1]. Where two pieces overlap on screen and
+// one lies wholly on the −x or −z side of the other, the back one draws first, so a long block
+// sorts by its real extent rather than one tile. Pieces sharing ground (same tile) fall back to
+// the scalar key, and so does anything left in a cycle.
+function depthOrder(items) {
+  const n = items.length, after = items.map(() => []), deg = new Array(n).fill(0);
+  const behind = (a, b) => a[1] <= b[0] || a[3] <= b[2];
+  // Two wall pieces compare by their real slabs, which run past the grid point by half the wall's
+  // thickness: at a corner or T they overlap, and then the scalar key decides, every time.
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const both = items[i][3] && items[j][3], A = both ? items[i][3] : items[i][2], B = both ? items[j][3] : items[j][2];
+      const ai0 = A[0] - A[3], ai1 = A[1] - A[2];
+      if (!(ai0 < B[1] - B[2] && B[0] - B[3] < ai1)) continue;   // no screen-x overlap
+      let ab = behind(A, B), ba = behind(B, A);
+      if (ab === ba) { ab = items[i][0] <= items[j][0]; ba = !ab; }
+      if (ab) { after[i].push(j); deg[j]++; } else { after[j].push(i); deg[i]++; }
+    }
+  }
+  const out = [], done = new Array(n).fill(false);
+  for (let c = 0; c < n; c++) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || (deg[i] === 0) > (deg[pick] === 0) ||
+      ((deg[i] === 0) === (deg[pick] === 0) && items[i][0] < items[pick][0]))) pick = i;
+    done[pick] = true; out.push(items[pick][1]);
+    for (const j of after[pick]) deg[j]--;
+  }
+  return out;
+}
+// wallH is a number, or a function (x, z, dir) giving each edge its own height (room cut-away;
+// stairs then stay full height).
+function drawLevel(lv, alpha, wallH, preview) {
+  const edgeH = typeof wallH === "function" ? wallH : () => wallH;
+  ctx.globalAlpha = alpha;
+  const L = getLevel(plan, lv);
+  const cells = withOverlay(L?.cells, preview?.cells), edges = withOverlay(L?.edges, preview?.edges),
+        stairs = withOverlay(L?.stairs, preview?.stairs), furn = withOverlay(L?.furn, preview?.furn);
+  // Floors are flat, so they all go first. Then walls and stair tiles back (small x+z) to
+  // front. A tile's centre sorts after its back edges and before its front edges.
+  const run = (draw, info) => { pickClear(); draw(); pickHook?.(info); };
+  for (const [k, v] of cells) { const [x, z] = unkey(k); run(() => drawTile(x, z, lv, v), { type: "floor", v }); }
+  for (const [k, s] of getLevel(plan, lv - 1)?.stairs || []) {   // stairwell openings from below
+    const [x, z] = unkey(k);
+    for (const [a, b] of stairTiles(x, z, s.dir)) drawHole(a, b, lv);
+  }
+  if (lv === level) drawCentreLines(lv);           // over the floors, under walls and furniture
+  const items = [];
+  for (const [k, v] of edges) {
+    const [x, z, dir] = unekey(k);
+    const n = v.kind === "gate" && v.part !== 1 ? 2 : 1;                 // a gate draws across both its slots
+    const fp = dir === "x" ? [x, x + n, z, z] : [x, x, z, z + n], t = WALL_T / 2;
+    const wide = dir === "x" ? [x - t, x + n + t, z - t, z + t] : [x - t, x + t, z - t, z + n + t];   // the slab as drawn, ends included
+    items.push([x + z + 0.5 + (dir === "x" ? 0 : 0.001), () => run(() => drawEdge(x, z, dir, lv, v, edgeH(x, z, dir)), { type: "edge", v, dir }), fp, wide]);
+  }
+  const scale = edgeH === wallH ? 1 : wallH / WALL_H;
+  for (const [k, s] of stairs) {
+    const [x, z] = unkey(k);
+    // Step 3's pillars sort before (vanilla, back end) or after (reversed, front end) a furnishing
+    // on the same tile; its treads always draw after it, since they float above it.
+    stairTiles(x, z, s.dir).forEach(([tx, tz], i) => {
+      const fp = [tx, tx + 1, tz, tz + 1];
+      items.push([tx + tz + 1, () => run(() => drawStairTile(x, z, s, i, lv, scale, "steps"), { type: "stairs", s }), fp]);
+      items.push([tx + tz + (s.rev ? 1.001 : 0.999), () => run(() => drawStairTile(x, z, s, i, lv, scale, "pillars"), { type: "stairs", s }), fp]);
+    });
+  }
+  for (const g of groupFurn(furn)) items.push([g.x + g.w - 1 + g.z + g.d - 1 + 0.9995, () => drawFurn(g.x, g.z, lv, g.v, g.w, g.d, g), [g.x, g.x + g.w, g.z, g.z + g.d]]);
+  // Wall cabinets: grouped on their own (they join and corner like counters), drawn in the top slot.
+  if (!flatFurn) {
+    const ups = new Map();
+    for (const [k, v] of furn) if (v.upper) ups.set(k, { kind: "furn", id: v.upper, ...(v.rot ? { rot: v.rot } : {}) });
+    for (const g of groupFurn(ups)) items.push([g.x + g.w - 1 + g.z + g.d - 1 + 0.9996, () => drawFurn(g.x, g.z, lv, g.v, g.w, g.d, g, true), [g.x, g.x + g.w, g.z, g.z + g.d]]);
+  }
+  for (const draw of depthOrder(items)) draw();
+  ctx.globalAlpha = 1;
+}
+// Furnishings stack onto what is already there; other tile kinds just take the stroke's value.
+function setPreviewTile(tiles, x, z) {
+  if (kind !== "furn" || stroke.value === null) return tiles.set(key(x, z), stroke.value);
+  if (isMulti(stroke.value.id)) {                  // whole pieces only, where they fit
+    const t = multiTiles(x, z, stroke.value.id, furnRot, level, (a, b) => tiles.get(key(a, b)) || getFurn(plan, a, b, level));
+    if (t) { const v = multiValue(stroke.value.id, x, z); for (const [a, b] of t) tiles.set(key(a, b), v); }
+    return;
+  }
+  const next = furnPlace(getFurn(plan, x, z, level), stroke.value.id);
+  if (next !== undefined) tiles.set(key(x, z), next);
+}
+const paintable = (x, z) => stroke.value === null ||
+  (kind === "furn" ? !furnBlocked(plan, level, x, z) : !holeAt(plan, level, x, z));
+// Overlay of what the current line/rect drag would change: {cells, edges, stairs, size}.
+function strokePreview() {
+  if (!stroke || stroke.done || !hover || (tool !== "line" && tool !== "rect")) return null;
+  const cells = new Map(), edges = new Map(), stairs = new Map(), furn = new Map();
+  const tiles = kind === "furn" ? furn : cells;     // which tile layer this kind paints
+  if (tool === "line") {
+    if (stroke.layer === "edge") {
+      const list = lineEdges(stroke.start, hover.g);
+      if (kind === "gate" && stroke.value) {          // whole gates, two slots each, along the line
+        for (let i = 0; i + 1 < list.length; i += 2) {
+          const [a, b] = [list[i], list[i + 1]].sort((p, q) => (p.x + p.z) - (q.x + q.z));
+          if (edgeBlocked(plan, a.x, a.z, a.dir, level) || edgeBlocked(plan, b.x, b.z, b.dir, level)) continue;
+          if (gateParts(plan, a.x, a.z, a.dir, level) || gateParts(plan, b.x, b.z, b.dir, level)) continue;
+          edges.set(ekey(a.x, a.z, a.dir), { ...stroke.value, part: 0 }); edges.set(ekey(b.x, b.z, b.dir), { ...stroke.value, part: 1 });
+        }
+        return { cells, edges, stairs, furn, size: edges.size / 2 };
+      }
+      for (const e of list) {
+        if (kind === "erase") { if (eraseOk("edge", getEdge(plan, e.x, e.z, e.dir, level))) edges.set(ekey(e.x, e.z, e.dir), null); }
+        else if (stroke.value === null || !edgeBlocked(plan, e.x, e.z, e.dir, level)) edges.set(ekey(e.x, e.z, e.dir), stroke.value);
+      }
+    } else if (hover.tile) {
+      for (const t of lineCells(stroke.start, hover.tile)) {
+        if (kind === "erase") eraseInto(t.x, t.z, { cells, furn, stairs });
+        else if (paintable(t.x, t.z)) setPreviewTile(tiles, t.x, t.z);
+      }
+    } else return null;
+  } else {
+    if (!hover.tile) return null;
+    const r = rectOf(stroke.start, hover.tile);
+    if (kind === "erase") {                         // clear everything in and around the rectangle
+      const L = getLevel(plan, level);
+      for (let x = r.x0; x <= r.x1; x++) for (let z = r.z0; z <= r.z1; z++) eraseInto(x, z, { cells, furn, stairs });
+      for (const [k, v] of L?.edges || []) {
+        const [x, z, dir] = unekey(k);
+        const inside = dir === "x" ? x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 + 1
+                                   : x >= r.x0 && x <= r.x1 + 1 && z >= r.z0 && z <= r.z1;
+        if (inside && eraseOk("edge", v)) edges.set(k, null);
+      }
+    } else if (kind === "gate") {
+      // no rectangle of gates
+    } else if (EDGE_KINDS.has(kind)) {
+      for (const [x, z, dir] of rectPerimeter(r)) if (!edgeBlocked(plan, x, z, dir, level)) edges.set(ekey(x, z, dir), stroke.value);
+    } else {
+      for (let x = r.x0; x <= r.x1; x++) for (let z = r.z0; z <= r.z1; z++) if (paintable(x, z)) setPreviewTile(tiles, x, z);
+    }
+    return { cells, edges, stairs, furn, size: cells.size + edges.size + stairs.size + furn.size, rect: r };
+  }
+  return { cells, edges, stairs, furn, size: cells.size + edges.size + stairs.size + furn.size };
+}
+// Where stairs would go for the hovered tile: the run is centred on it, nudged to stay in bounds.
+function stairsTargetAt(tile) {
+  if (!tile) return null;
+  const dir = orient, rev = modStairs() && stairRev;
+  const x = dir === "x" ? Math.max(0, Math.min(plan.w - STAIR_LEN, tile.x - 1)) : tile.x;
+  const z = dir === "z" ? Math.max(0, Math.min(plan.d - STAIR_LEN, tile.z - 1)) : tile.z;
+  if (!stairsInBounds(plan, x, z, dir)) return null;
+  return { layer: "stairs", x, z, dir, rev, ok: canPlaceStairs(plan, level, x, z, dir) };
+}
+// What a press at the hover point would act on: an edge, a tile, or a stair run.
+function hoverTarget() {
+  if (!hover) return null;
+  if (stroke) {
+    if (stroke.done) return null;
+    if (stroke.layer === "edge") { const e = pickEdge(hover.g, stroke.dir); return e && { layer: "edge", ...e }; }
+    return hover.tile && { layer: "tile", ...hover.tile };
+  }
+  if (kind === "stairs") {
+    const cover = hover.tile && stairsCovering(getLevel(plan, level)?.stairs, hover.tile.x, hover.tile.z);
+    if (cover) { const [x, z] = unkey(cover[0]); return { layer: "stairs", x, z, ...cover[1], existing: true }; }
+    return stairsTargetAt(hover.tile);
+  }
+  if (kind === "furn") return hover.tile && { layer: "tile", ...hover.tile, blocked: furnBlocked(plan, level, hover.tile.x, hover.tile.z) };
+  if (tool === "rect") return hover.tile && { layer: "tile", ...hover.tile };
+  if (EDGE_KINDS.has(kind)) {
+    const e = pickEdge(hover.g, orient);
+    return e && { layer: "edge", ...e, blocked: edgeBlocked(plan, e.x, e.z, e.dir, level) };
+  }
+  if (kind === "erase") {
+    const e = eraseEdgeAt(hover.g);
+    if (e) return { layer: "edge", ...e };
+    if (EDGE_KINDS.has(eraseKind)) { const p = pickEdge(hover.g, orient); return p && { layer: "edge", ...p }; }   // walls only: follow R, so line erase runs along them
+    const s = hover.tile && stairsCovering(getLevel(plan, level)?.stairs, hover.tile.x, hover.tile.z);
+    if (s && eraseOk("stairs", s[1])) { const [x, z] = unkey(s[0]); return { layer: "tile", ...hover.tile, stairs: { x, z, ...s[1] } }; }
+  }
+  return hover.tile && { layer: "tile", ...hover.tile };
+}
+// Erase reaches for the nearest existing edge piece of either direction, if the pointer is close to it.
+function eraseEdgeAt(g) {
+  const hits = ["x", "z"].map(d => pickEdge(g, d))
+    .filter(e => e && e.dist <= ERASE_EDGE_REACH && eraseOk("edge", getEdge(plan, e.x, e.z, e.dir, level)))
+    .sort((a, b) => a.dist - b.dist);
+  return hits[0] || null;
+}
+function drawEdgeHighlight(e, color) {
+  const a = toScreen(e.x, e.z, level), b = e.dir === "x" ? toScreen(e.x + 1, e.z, level) : toScreen(e.x, e.z + 1, level);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 4 / cam.zoom; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); ctx.restore();
+}
+function outlineRect(x0, x1, z0, z1, color) {           // tile-corner rectangle on the ground
+  const P = [toScreen(x0, z0, level), toScreen(x1, z0, level), toScreen(x1, z1, level), toScreen(x0, z1, level)];
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2 / cam.zoom; ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
+  ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)); ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+const RED = "#c85a50", GOLD = "#c9a45c";
+// Live "X × Z" next to the cursor while a line or rect drag is in progress.
+// Tile drags count tiles; wall drags measure corner to corner, so a wall along x reads "5 × 0".
+function dragSize(preview) {
+  if (!preview || !stroke || !hover || !mouse) return null;
+  if (preview.rect) { const r = preview.rect; return [r.x1 - r.x0 + 1, r.z1 - r.z0 + 1]; }
+  if (stroke.layer === "edge") { const n = lineEdges(stroke.start, hover.g).length; return stroke.dir === "x" ? [n, 0] : [0, n]; }
+  if (hover.tile) return [Math.abs(hover.tile.x - stroke.start.x) + 1, Math.abs(hover.tile.z - stroke.start.z) + 1];
+  return null;
+}
+function drawSizeLabel(preview) {
+  const sz = dragSize(preview); if (!sz) return;
+  const dpr = devicePixelRatio || 1, text = `${sz[0]} × ${sz[1]}`;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = "600 13px system-ui, sans-serif";
+  const w = ctx.measureText(text).width + 12, h = 20, x = mouse.x + 16, y = mouse.y - 28;
+  ctx.fillStyle = "rgba(20,22,24,0.9)"; ctx.strokeStyle = kind === "erase" ? RED : GOLD; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 4) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f2eee4"; ctx.textBaseline = "middle"; ctx.fillText(text, x + 6, y + h / 2 + 0.5);
+  ctx.restore();
+}
+function render() {
+  const dpr = devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#1b1d1f"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr * cam.zoom, 0, 0, dpr * cam.zoom, dpr * cam.x, dpr * cam.y);
+
+  const cutH = WALL_H + (CUT_H - WALL_H) * cut;
+  const wallH = lastWallH = cutAll ? cutH : (x, z, dir) => (cutSet.test ? cutSet.test(x, z, dir) : cutSet.has(ekey(x, z, dir))) ? cutH : WALL_H;
+  // Lower levels: full-height walls (no cut-away), drawn solid on a side layer and then faded
+  // as one image, so their pieces don't show through each other. Whatever is drawn on the
+  // current level afterwards, its floor above all, covers them. Upper levels are hidden.
+  if (level > L_MIN) {
+    if (layer.width !== cv.width || layer.height !== cv.height) { layer.width = cv.width; layer.height = cv.height; }
+    for (let lv = L_MIN; lv < level; lv++) {
+      ctx = layerCtx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.setTransform(dpr * cam.zoom, 0, 0, dpr * cam.zoom, dpr * cam.x, dpr * cam.y);
+      drawLevel(lv, 1, WALL_H);
+      ctx = mainCtx;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 0.45 / (level - lv); ctx.drawImage(layer, 0, 0); ctx.restore();
+    }
+  }
+  drawGrid(level);
+  const preview = strokePreview();
+  if (rz) drawResizePreview(true);               // added cells under the build, cut cells over it
+  drawLevel(level, 1, wallH, preview);
+  if (preview?.rect) { const r = preview.rect; outlineRect(r.x0, r.x1 + 1, r.z0, r.z1 + 1, kind === "erase" ? RED : GOLD); }
+  if (rz) drawResizePreview(false);
+  drawLabels();
+  const tgt = rz ? null : hoverTarget();
+  if (tgt?.layer === "tile") {
+    const t = tgt.stairs;
+    if (t) outlineRect(t.x, t.x + (t.dir === "x" ? STAIR_LEN : 1), t.z, t.z + (t.dir === "z" ? STAIR_LEN : 1), RED);
+    else {
+      const bad = kind === "erase" || tgt.blocked;
+      const multi = kind === "furn" && isMulti(sel.furn);
+      const ghost = kind === "furn" && !tgt.blocked && !stroke && (multi
+        ? multiTiles(tgt.x, tgt.z, sel.furn, furnRot, level, (a, b) => getFurn(plan, a, b, level)) && multiValue(sel.furn, tgt.x, tgt.z)
+        : furnClick(getFurn(plan, tgt.x, tgt.z, level), sel.furn));
+      if (ghost) { const [w, d] = multi ? footprint(sel.furn, furnRot) : [1, 1]; ctx.globalAlpha = 0.5; drawFurn(tgt.x, tgt.z, level, ghost, w, d); ctx.globalAlpha = 1; }
+      diamondPath(tgt.x, tgt.z, level);
+      ctx.fillStyle = bad ? "rgba(200,90,80,0.22)" : "rgba(201,164,92,0.22)"; ctx.fill();
+      ctx.strokeStyle = bad ? RED : GOLD; ctx.lineWidth = 2 / cam.zoom; ctx.stroke();
+    }
+  } else if (tgt?.layer === "edge") {
+    if (!stroke && EDGE_KINDS.has(kind) && !tgt.blocked) {   // ghost of the piece about to be placed
+      ctx.globalAlpha = 0.45; drawEdge(tgt.x, tgt.z, tgt.dir, level, valueFor(), typeof wallH === "function" ? wallH(tgt.x, tgt.z, tgt.dir) : wallH); ctx.globalAlpha = 1;
+    }
+    drawEdgeHighlight(tgt, kind === "erase" || tgt.blocked || stroke?.value === null ? RED : GOLD);
+  } else if (tgt?.layer === "stairs") {
+    const x1 = tgt.x + (tgt.dir === "x" ? STAIR_LEN : 1), z1 = tgt.z + (tgt.dir === "z" ? STAIR_LEN : 1);
+    if (!tgt.existing && tgt.ok) {
+      ctx.globalAlpha = 0.5;
+      for (let i = 0; i < STAIR_LEN; i++) drawStairTile(tgt.x, tgt.z, { ...tgt, mat: sel.stairs }, i, level, cutAll ? cutH / WALL_H : 1);
+      ctx.globalAlpha = 1;
+    }
+    outlineRect(tgt.x, x1, tgt.z, z1, tgt.existing || !tgt.ok ? RED : GOLD);
+  }
+  drawSizeLabel(preview);
+  const L = getLevel(plan, level), nT = L?.cells.size || 0, nE = L?.edges.size || 0, nS = L?.stairs.size || 0, nF = L?.furn.size || 0;
+  const dirText = kind === "furn" ? `facing ${ROT_GLYPH[furnRot]}${furnCorner ? " corner" : ""}` : kind === "stairs" ? `stairs ${STAIR_GLYPH[orient + (modStairs() && stairRev ? 1 : 0)]}` : `dir ${DIR_GLYPH[orient]}`;
+  hud.textContent = `${plan.w}×${plan.d} · level ${level} · ${nT} floors · ${nE} wall pieces · ${nS} stairs · ${nF} furnishings · ${dirText}` +
+    (hover?.tile ? ` · (${hover.tile.x}, ${hover.tile.z})` : "") + (preview ? ` · ${tool} ${preview.size}` : "") +
+    "  —  left-drag paint · right/middle-drag pan · wheel zoom · B/L/T tool · 1-9 kind · R direction · P palette · PgUp/PgDn level";
+}
+const keysHeld = { shift: false, ctrl: false };
+const sameSet = (a, b) => a.size === b.size && [...a].every(k => b.has(k));
+function trackMods(e) {
+  const s = e.shiftKey, c = e.ctrlKey || e.metaKey;
+  if (s !== keysHeld.shift || c !== keysHeld.ctrl) { keysHeld.shift = s; keysHeld.ctrl = c; requestRender(); }
+}
+addEventListener("keydown", trackMods, true); addEventListener("keyup", trackMods, true);
+addEventListener("pointermove", trackMods, true);
+addEventListener("blur", () => { keysHeld.shift = keysHeld.ctrl = false; requestRender(); });
+// ---- Room labels (right click) ----------------------------------------
+// A label is stored on one tile. Inside a closed room it names the whole room and is drawn at the
+// room's middle; on open ground it sits on its own tile.
+let labelAt = null;                                   // {x, z, key} being edited
+function labelTarget(x, z) {
+  const L = getLevel(plan, level), room = roomTiles(x, z);
+  for (const k of room || [key(x, z)]) if (L?.labels?.has(k)) return { k, room };
+  return { k: key(x, z), room };
+}
+function openLabel(mx, my) {
+  const h = pickHover(mx, my); if (!h?.tile) return;
+  const t = labelTarget(h.tile.x, h.tile.z);
+  labelAt = t;
+  const pop = $("labelPop"), inp = $("labelIn");
+  inp.value = getLevel(plan, level)?.labels?.get(t.k) || "";
+  pop.style.left = Math.min(mx + 8, innerWidth - 230) + "px"; pop.style.top = my + 8 + "px";
+  pop.hidden = false; inp.focus(); inp.select();
+}
+function closeLabel(apply) {
+  if (!labelAt) return;
+  const text = $("labelIn").value.trim().slice(0, LABEL_MAX), L = getLevel(plan, level, true);
+  if (!L.labels) L.labels = new Map();
+  if (apply && text !== (L.labels.get(labelAt.k) || "")) {
+    checkpoint();
+    if (text) L.labels.set(labelAt.k, text); else L.labels.delete(labelAt.k);
+    save(); syncUI();
+  }
+  labelAt = null; $("labelPop").hidden = true; requestRender();
+}
+function drawLabels() {
+  const L = getLevel(plan, level); if (!L?.labels?.size) return;
+  const dpr = devicePixelRatio || 1;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = "bold 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [k, text] of L.labels) {
+    const [x, z] = unkey(k), room = roomTiles(x, z);
+    let cx = x + 0.5, cz = z + 0.5;
+    if (room) { cx = cz = 0; for (const t of room) { const [a, b] = unkey(t); cx += a + 0.5; cz += b + 0.5; } cx /= room.size; cz /= room.size; }
+    const p = toScreen(cx, cz, level), sx = cam.x + p.sx * cam.zoom, sy = cam.y + p.sy * cam.zoom;
+    const w = ctx.measureText(text).width + 14;
+    ctx.fillStyle = "rgba(20,22,24,0.82)"; ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - w / 2, sy - 11, w, 22, 11) : ctx.rect(sx - w / 2, sy - 11, w, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f2eee4"; ctx.fillText(text, sx, sy + 0.5);
+  }
+  ctx.restore();
+}
+// ---- Middle-click picker ---------------------------------------------
+// Redraws the current level onto a 1×1 canvas sitting under the cursor, one piece at a time in
+// the same order as the screen; the last piece to colour that pixel is the one you see, so the
+// pick follows the pixels rather than the grid cell.
+const pickCv = document.createElement("canvas"); pickCv.width = pickCv.height = 1;
+const pickCtx = pickCv.getContext("2d", { willReadFrequently: true });
+function pickClear() { if (pickHook) { pickCtx.save(); pickCtx.setTransform(1, 0, 0, 1, 0, 0); pickCtx.clearRect(0, 0, 1, 1); pickCtx.restore(); } }
+function pickAt(mx, my) {
+  let hit = null;
+  ctx = pickCtx;
+  pickCtx.setTransform(cam.zoom, 0, 0, cam.zoom, cam.x - mx, cam.y - my);
+  pickHook = info => { if (pickCtx.getImageData(0, 0, 1, 1).data[3] > 8) hit = info; };
+  try { drawLevel(level, 1, lastWallH); } finally { pickHook = null; ctx = mainCtx; }
+  if (!hit) return;
+  if (kind === "erase") {                          // erase mode: middle click sets the filter to that exact piece
+    eraseKind = hit.type === "floor" ? "floor" : hit.type === "edge" ? hit.v.kind : hit.type;
+    eraseSel = hit.type === "furn" ? hit.id : hit.type === "stairs" ? hit.s.mat || null : hit.v.mat || null;
+    syncUI(); requestRender(); return;
+  }
+  if (hit.type === "floor") { if (hit.v.mat) sel.floor = hit.v.mat; setKind("floor"); }
+  else if (hit.type === "edge") { if (hit.v.mat) sel[hit.v.kind] = hit.v.mat; if (EDGE_STYLES[hit.v.kind]) styleSel[hit.v.kind] = hit.v.style || EDGE_STYLES[hit.v.kind][0]; orient = hit.dir; setKind(hit.v.kind); }
+  else if (hit.type === "stairs") {
+    if (hit.s.mat) sel.stairs = hit.s.mat; orient = hit.s.dir; stairRev = !!hit.s.rev;
+    if (stairRev) $("chkModStairs").checked = true;
+    setKind("stairs");
+  } else if (hit.type === "furn") { sel.furn = hit.id; furnRot = hit.v?.rot || 0; furnCorner = !!hit.v?.corner; setKind("furn"); }
+}
+let queued = false;
+function requestRender() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+function frame() {
+  queued = false;
+  // Shift lowers every wall. Otherwise, hovering inside a room lowers the walls in front of it;
+  // when that ends, the last room's walls rise back up.
+  const room = !keysHeld.shift && $("chkCut").checked && hover?.tile && !rz ? roomCut(hover.tile.x, hover.tile.z) : null;
+  if (keysHeld.shift) { cutAll = true; cutTarget = 1; }
+  else if (room) { if (cutAll || !sameSet(room, cutSet)) { cutSet = room; if (cutAll) cut = Math.min(cut, 1); } cutAll = false; cutTarget = 1; }
+  else cutTarget = 0;
+  flatFurn = keysHeld.ctrl;
+  if (reduceMotion) cut = cutTarget;
+  else if (cut !== cutTarget) { cut += (cutTarget - cut) * 0.25; if (Math.abs(cutTarget - cut) < 0.01) cut = cutTarget; }
+  render();
+  if (cut !== cutTarget) requestRender();
+}
+
+// ---- Input -------------------------------------------------------
+function pickHover(mx, my) {
+  const { sx, sy } = toWorld(mx, my), g = toGround(sx, sy, level);
+  const x = Math.floor(g.x), z = Math.floor(g.z);
+  // Keep a little slack past the far edges so boundary walls can be reached.
+  if (g.x < -0.5 || g.z < -0.5 || g.x > plan.w + 0.5 || g.z > plan.d + 0.5) return null;
+  return { g, tile: (x >= 0 && z >= 0 && x < plan.w && z < plan.d) ? { x, z } : null };
+}
+// Erase mode. kind is "erase" while it is on; eraseKind says what it removes ("any" = anything,
+// or one kind such as "wall"), and eraseSel narrows that to one material / furnishing (null = any).
+let eraseKind = "any", eraseSel = null, buildKind = "wall";
+function eraseOk(layer, v) {
+  if (!v) return false;
+  if (eraseKind === "any") return true;
+  const m = !eraseSel || v.mat === eraseSel;
+  if (layer === "edge") return v.kind === eraseKind && m;
+  if (layer === "cell") return eraseKind === "floor" && m;
+  if (layer === "stairs") return eraseKind === "stairs" && m;
+  if (layer === "furn") return eraseKind === "furn" && (!eraseSel || furnStack(v).includes(eraseSel) || v.upper === eraseSel);
+  return false;
+}
+// What erasing does to one furnishing tile: the cabinet first, then the top item; with a
+// furnishing picked, only that one. Returns the new value (null = clear), or undefined = no change.
+function furnAfterErase(fv) {
+  if (!eraseOk("furn", fv)) return undefined;
+  if (fv.anchor) return null;                       // multi-tile: cleanMultis takes the rest
+  const m = furnMeta(fv), ids = furnStack(fv);
+  if (fv.upper && (!eraseSel || fv.upper === eraseSel)) { delete m.upper; return makeFurn(ids, m); }
+  if (!eraseSel || ids[ids.length - 1] === eraseSel) return makeFurn(ids.slice(0, -1), m);
+  return undefined;
+}
+// Erase everything the filter allows on tile (x, z) into the preview maps (rect and line erase).
+function eraseInto(x, z, maps) {
+  const L = getLevel(plan, level), k = key(x, z);
+  if (eraseOk("cell", L?.cells.get(k))) maps.cells.set(k, null);
+  const fv = L?.furn.get(k);
+  if (fv && eraseOk("furn", fv)) maps.furn.set(k, eraseKind === "any" || !eraseSel ? null : (furnAfterErase(fv) ?? fv));
+  const s = stairsCovering(L?.stairs, x, z); if (s && eraseOk("stairs", s[1])) maps.stairs.set(s[0], null);
+}
+function toggleErase() {
+  if (kind === "erase") kind = eraseKind === "any" ? buildKind : eraseKind;
+  else { buildKind = kind; eraseKind = kind; eraseSel = null; kind = "erase"; }   // filter by what was selected, any material
+  openCustomForm(false); syncUI(); requestRender();
+}
+// Gates and fences come in styles (picked above their palette).
+const EDGE_STYLES = { gate: ["bars", "grid", "solid"], railing: ["bars", "solid", "farmgate"] };
+const STYLE_NAMES = { bars: "Bars", grid: "Grid", solid: "Solid", farmgate: "Farm gate" };
+const styleSel = { gate: "bars", railing: "bars" };
+const valueFor = () => kind === "erase" ? null : kind === "furn" ? { kind, id: sel.furn }
+  : { kind, mat: sel[kind], ...(EDGE_STYLES[kind] && styleSel[kind] !== EDGE_STYLES[kind][0] ? { style: styleSel[kind] } : {}) };
+const samePiece = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === "furn" ? a.id === b.id : a.mat === b.mat && (a.style || "") === (b.style || ""));
+function eraseTile(t) {                       // a tile press with erase: furnishing, then stairs, then the floor (as the filter allows)
+  const s = stairsCovering(getLevel(plan, level)?.stairs, t.x, t.z);
+  const fv = getFurn(plan, t.x, t.z, level), next = fv && furnAfterErase(fv);
+  if (fv && next !== undefined) { if (fv.anchor) removeMulti(fv.anchor, level); else setFurn(plan, t.x, t.z, level, next); }
+  else if (s && eraseOk("stairs", s[1])) { const [x, z] = unkey(s[0]); setStairs(plan, x, z, level, null); }
+  else if (eraseOk("cell", getCell(plan, t.x, t.z, level))) setCell(plan, t.x, t.z, level, null);
+}
+const writeTile = (x, z, value) => kind === "furn" ? setFurn(plan, x, z, level, value) : setCell(plan, x, z, level, value);
+function applyBrush() {
+  if (!stroke || stroke.done || tool !== "brush" || !hover) return;
+  if (stroke.layer === "edge") {
+    const e = pickEdge(hover.g, stroke.dir);
+    if (e && (kind !== "erase" || eraseOk("edge", getEdge(plan, e.x, e.z, e.dir, level)))) setEdge(plan, e.x, e.z, e.dir, level, stroke.value);
+  }
+  else if (hover.tile) {
+    const k = key(hover.tile.x, hover.tile.z);
+    if (stroke.layer === "tile" && (kind === "erase" || kind === "furn")) {   // one action per tile per stroke
+      if (stroke.visited.has(k)) return;
+      stroke.visited.add(k);
+    }
+    if (stroke.value === null && kind === "erase") eraseTile(hover.tile);
+    else if (kind === "furn" && isMulti(sel.furn)) {
+      const cur = getFurn(plan, hover.tile.x, hover.tile.z, level);
+      if (stroke.visited.size === 1 && cur?.anchor && cur.id === sel.furn) removeMulti(cur.anchor, level);   // click it again: lift it off
+      else placeMulti(hover.tile.x, hover.tile.z, sel.furn, level);
+    }
+    else if (kind === "furn") {
+      const cur = getFurn(plan, hover.tile.x, hover.tile.z, level);
+      const next = stroke.visited.size === 1 ? furnClick(cur, sel.furn) : furnPlace(cur, sel.furn);
+      if (next !== undefined) setFurn(plan, hover.tile.x, hover.tile.z, level, next);
+    }
+    else writeTile(hover.tile.x, hover.tile.z, stroke.value);
+  }
+}
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  if (e.button === 1 || e.button === 2) { pan = { mx: e.clientX, my: e.clientY, cx: cam.x, cy: cam.y, mid: e.button === 1 }; if (e.button === 1) e.preventDefault(); return; }
+  if (e.button !== 0 || rz) return;               // no painting while the resize preview is up
+  hover = pickHover(e.offsetX, e.offsetY); mouse = { x: e.offsetX, y: e.offsetY };
+  const t = hoverTarget();
+  if (!t || t.blocked) return;                   // blocked by stairs: no change, no undo step
+  if (t.layer === "stairs") {                    // stairs are placed one run per click, with any tool
+    if (!t.existing && !t.ok) return;
+    checkpoint();
+    if (t.existing) setStairs(plan, t.x, t.z, level, null);
+    else placeStairs(plan, t.x, t.z, level, { kind: "stairs", dir: t.dir, rev: t.rev, mat: sel.stairs });
+    stroke = { layer: "stairs", done: true };
+    requestRender(); return;
+  }
+  checkpoint();
+  stroke = { layer: t.layer, value: valueFor(), visited: new Set() };
+  allowUpper = kind !== "furn" || t.layer !== "tile" || !!getFurn(plan, t.x, t.z, level);
+  if (t.layer === "edge") { stroke.dir = t.dir; stroke.startG = hover.g; }
+  if (tool === "line" || tool === "rect") stroke.start = t;
+  else {
+    // Brush: clicking a spot that already holds the selected kind starts an erase stroke.
+    const cur = t.layer === "edge" ? getEdge(plan, t.x, t.z, t.dir, level)
+              : kind === "furn" ? getFurn(plan, t.x, t.z, level) : getCell(plan, t.x, t.z, level);
+    if (kind !== "furn" && samePiece(cur, stroke.value)) stroke.value = null;   // furnishings toggle per click instead
+    applyBrush();
+  }
+  requestRender();
+});
+cv.addEventListener("pointermove", e => {
+  if (pan) { cam.x = pan.cx + e.clientX - pan.mx; cam.y = pan.cy + e.clientY - pan.my; }
+  hover = pickHover(e.offsetX, e.offsetY); mouse = { x: e.offsetX, y: e.offsetY };
+  applyBrush();
+  requestRender();
+});
+function endStroke(e) {
+  // A middle click that didn't drag is a pick; a middle drag is a pan.
+  if (pan && e && Math.hypot(e.clientX - pan.mx, e.clientY - pan.my) < 4) {
+    if (pan.mid) pickAt(e.offsetX, e.offsetY);
+    else openLabel(e.offsetX, e.offsetY);           // right click: name the room
+  }
+  if (stroke) {
+    if (!stroke.done && (tool === "line" || tool === "rect")) {
+      const p = strokePreview();
+      if (p) {
+        for (const [k, v] of p.cells) { const [x, z] = unkey(k); setCell(plan, x, z, level, v); }
+        for (const [k, v] of p.edges) { const [x, z, dir] = unekey(k); setEdge(plan, x, z, dir, level, v); }
+        for (const [k, v] of p.stairs) { const [x, z] = unkey(k); setStairs(plan, x, z, level, v); }
+        for (const [k, v] of p.furn) { const [x, z] = unkey(k); setFurn(plan, x, z, level, v); }
+      } else undo.pop();                         // released off-grid: nothing changed
+    }
+    save(); syncUI();
+  }
+  stroke = null; pan = null; allowUpper = true; requestRender();
+}
+cv.addEventListener("pointerup", endStroke);
+cv.addEventListener("mousedown", e => { if (e.button === 1) e.preventDefault(); });   // no autoscroll on middle click
+cv.addEventListener("pointercancel", () => { stroke = null; pan = null; requestRender(); });
+cv.addEventListener("pointerleave", () => { if (!stroke) { hover = null; requestRender(); } });
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const z = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
+  cam.x = e.offsetX - (e.offsetX - cam.x) * (z / cam.zoom);
+  cam.y = e.offsetY - (e.offsetY - cam.y) * (z / cam.zoom);
+  cam.zoom = z; requestRender();
+}, { passive: false });
+
+// ---- Toolbar -----------------------------------------------------
+function setLevel(lv) {
+  const n = Math.max(L_MIN, Math.min(L_MAX, lv));
+  if (n === level) return;
+  cam.y += (n - level) * LEVEL_RISE * cam.zoom;   // keep the active level in place on screen
+  level = n; syncUI(); requestRender();
+}
+// R: walls flip between \ and /. Stairs follow the same two axes, climbing toward the back;
+// with the mod box ticked, R cycles stairs through all four directions.
+function toggleOrient(back = false) {
+  if (kind === "furn") { furnRot = (furnRot + (back ? 3 : 1)) % 4; syncUI(); requestRender(); return; }
+  if (kind === "stairs" && modStairs()) {
+    if (orient === "z") stairRev = !stairRev;
+    orient = orient === "x" ? "z" : "x";
+  } else orient = orient === "x" ? "z" : "x";
+  // Mid-stroke, R swings the wall being drawn onto the other grid line through the start point.
+  if (stroke?.layer === "edge" && !stroke.done) {
+    stroke.dir = orient;
+    if (stroke.start) stroke.start = pickEdge(stroke.startG, orient) || stroke.start;
+  }
+  syncUI(); requestRender();
+}
+function syncUI() {
+  $("inW").value = plan.w; $("inD").value = plan.d;
+  $("levelLabel").textContent = level === 0 ? "Ground" : level < 0 ? `Basement ${-level}` : `Level ${level}`;
+  $("btnOrient").textContent = kind === "furn" ? `${ROT_GLYPH[furnRot]}${furnCorner ? " corner" : ""}  (R, C)`
+    : (kind === "stairs" ? STAIR_GLYPH[orient + (modStairs() && stairRev ? 1 : 0)] : DIR_GLYPH[orient]) + "  (R)";
+  for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === tool);
+  for (const b of document.querySelectorAll("[data-kind]")) b.classList.toggle("on", b.dataset.kind === (kind === "erase" ? eraseKind : kind));
+  $("modeBuild").classList.toggle("on", kind !== "erase"); $("modeErase").classList.toggle("on", kind === "erase");
+  $("btnUndo").disabled = !undo.length; $("btnRedo").disabled = !redo.length;
+  // A selection can point at a custom entry that undo just removed; fall back to the default.
+  for (const k in sel) {
+    const m = k === "furn" ? furnById(sel[k]) : matById(sel[k]);
+    if (!m || (k !== "furn" && !m[matKindGroup(k)])) sel[k] = k === "furn" ? "bed" : (allMaterials().find(x => x[matKindGroup(k)])?.id || "wood");
+  }
+  renderPalette();
+}
+const KIND_NAMES = { floor: "Floor", wall: "Wall", door: "Door", window: "Window", halfwall: "Half wall",
+  railing: "Fence", gate: "Gate", stairs: "Stairs", furn: "Furnishing", erase: "Erase" };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const palKind = () => kind === "erase" ? eraseKind : kind;   // which list the palette shows
+function paletteEntries() {
+  const kind = palKind();
+  if (kind === "any") return [];
+  if (kind === "furn") return allFurnishings();
+  if (kind === "gate") return allMaterials().filter(m => m.walls && (GATE_MATS.includes(m.id) || !m.builtin));   // wood, metal (and custom wall materials)
+  const g = matKindGroup(kind);
+  return g ? allMaterials().filter(m => m[g]) : [];
+}
+function renderPalette() {
+  const erasing = kind === "erase", kind_ = palKind();
+  $("palTitle").textContent = erasing ? `Erase · ${eraseKind === "any" ? "anything" : KIND_NAMES[eraseKind]}${eraseSel ? " · " + ((eraseKind === "furn" ? furnById : matById)(eraseSel)?.name || eraseSel) : ""}` : `Palette · ${KIND_NAMES[kind]}`;
+  const list = paletteEntries();
+  if (erasing) {                                   // erase filter: "Any" plus the entries of the chosen kind
+    $("palGrid").innerHTML = eraseKind === "any"
+      ? `<div class="muted" style="grid-column:1/-1">Erasing anything: walls near the pointer, otherwise the furnishing, stairs or floor under it. Pick a kind above to erase only that.</div>`
+      : `<button class="swatch${eraseSel ? "" : " on"}" data-id="">Any</button>` + list.map(m => `<button class="swatch${eraseSel === m.id ? " on" : ""}" data-id="${esc(m.id)}" title="${esc(m.name)} (${esc(m.id)})">` +
+        (kind_ === "furn" ? `<span class="lbl" style="border-color:${m.color}">${esc(m.label)}</span>` : `<span class="chip" style="background:${m.color}"></span>`) + `${esc(m.name)}</button>`).join("");
+    $("btnAddCustom").hidden = true;
+    renderTally();
+    return;
+  }
+  let lastGroup = "";
+  const styleRow = EDGE_STYLES[kind] ? `<div class="styles" style="grid-column:1/-1;display:flex;gap:4px;margin-bottom:4px">` +
+    EDGE_STYLES[kind].map(st => `<button data-style="${st}" class="${styleSel[kind] === st ? "on" : ""}" style="flex:1;padding:3px 4px">${STYLE_NAMES[st]}</button>`).join("") + `</div>` : "";
+  const header = m => { const g = kind === "furn" ? (m.group || "General") : ""; if (g === lastGroup) return ""; lastGroup = g;
+    return `<div class="muted" style="grid-column:1/-1;margin-top:4px;text-transform:uppercase;letter-spacing:.05em">${esc(g)}</div>`; };
+  $("palGrid").innerHTML = list.length ? styleRow + list.map(m => header(m) + `<button class="swatch${sel[kind] === m.id ? " on" : ""}${m.edited ? " edited" : ""}" data-id="${esc(m.id)}" title="${esc(m.name)} (${esc(m.id)})">` +
+    (kind === "furn" ? `<span class="lbl" style="border-color:${m.color}">${esc(m.label)}</span>` : `<span class="chip" style="background:${m.color}"></span>`) +
+    `${esc(m.name)}${kind === "furn" && (m.cx > 1 || m.cz > 1) ? ` <span class="muted">${m.cz >= LIMIT_MAX || m.cx >= LIMIT_MAX ? "∞" : m.cx + "×" + m.cz}</span>` : ""}` +
+    `${m.builtin ? "" : `<span class="del" data-del="${esc(m.id)}" title="Remove custom entry">×</span>`}` +
+    `<span class="edit" data-edit="${esc(m.id)}" title="Edit">✎</span></button>`).join("")
+    : `<div class="muted" style="grid-column:1/-1">Erase removes walls near the pointer, otherwise the furnishing, stairs or floor under it.</div>`;
+  $("btnAddCustom").hidden = kind === "erase";
+  renderTally();
+}
+// Counts of everything placed, per material / furnishing id, across all levels.
+function renderTally() {
+  const mats = new Map(), furn = new Map();
+  const bump = (id, what, n = 1) => { const m = mats.get(id) || {}; m[what] = (m[what] || 0) + n; mats.set(id, m); };
+  for (const L of plan.levels.values()) {
+    for (const v of L.cells.values()) bump(v.mat || "", "floor");
+    for (const v of L.edges.values()) if (v.part !== 1) bump(v.mat || "", v.kind);   // a gate counts once
+    for (const v of L.stairs.values()) bump(v.mat || "", "stairs");
+    for (const [k, v] of L.furn) { if (v.anchor && v.anchor !== k) continue; for (const id of [...furnStack(v), ...(v.upper ? [v.upper] : [])]) furn.set(id, (furn.get(id) || 0) + 1); }
+  }
+  const rows = [];
+  for (const [id, m] of mats) {
+    const name = id ? (matById(id)?.name || id) : "Unassigned (old save)";
+    const parts = Object.entries(m).map(([k, n]) => `${n} ${(KIND_NAMES[k] || k).toLowerCase()}`).join(", ");
+    rows.push(`<div class="t-row"><span>${esc(name)} ${id ? `<code>${esc(id)}</code>` : ""}</span><span>${parts}</span></div>`);
+  }
+  for (const [id, n] of furn) rows.push(`<div class="t-row"><span>${esc(furnById(id)?.name || id)} <code>${esc(id)}</code></span><span>${n}</span></div>`);
+  // Recipe totals: what everything placed would take, from the recipes set in ✎.
+  const need = new Map(), add = r => { for (const [k, n] of Object.entries(r || {})) need.set(k, (need.get(k) || 0) + n); };
+  for (const L of plan.levels.values()) {
+    for (const v of L.cells.values()) add(matById(v.mat)?.recipe?.floor);
+    for (const v of L.edges.values()) if (v.part !== 1) add(matById(v.mat)?.recipe?.[v.kind]);
+    for (const v of L.stairs.values()) add(matById(v.mat)?.recipe?.stairs);
+    for (const [k, v] of L.furn) { if (v.anchor && v.anchor !== k) continue; for (const id of [...furnStack(v), ...(v.upper ? [v.upper] : [])]) add(furnById(id)?.recipe); }
+  }
+  rows.push(`<div class="muted" style="margin-top:8px;text-transform:uppercase;letter-spacing:.05em">Recipe totals</div>`);
+  if (need.size) for (const [k, n] of [...need].sort()) rows.push(`<div class="t-row"><span><code>${esc(k)}</code></span><span>${n}</span></div>`);
+  else rows.push(`<div class="muted">No recipes yet. Add one with ✎ on any palette entry.</div>`);
+  $("tally").innerHTML = rows.join("");
+}
+$("palGrid").onclick = e => {
+  const st = e.target.closest("[data-style]");
+  if (st) { styleSel[kind] = st.dataset.style; syncUI(); requestRender(); return; }
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { openCustomForm(true, ed.dataset.edit); return; }
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const id = del.dataset.del, list = kind === "furn" ? plan.palette.furnishings : plan.palette.materials;
+    const i = list.findIndex(m => m.id === id);
+    if (i >= 0) { checkpoint(); list.splice(i, 1); save(); }
+    for (const k in sel) if (sel[k] === id) sel[k] = k === "furn" ? "bed" : "wood";
+    syncUI(); requestRender(); return;
+  }
+  const b = e.target.closest("[data-id]");
+  if (b && kind === "erase") { eraseSel = b.dataset.id || null; syncUI(); requestRender(); }
+  else if (b) { sel[kind] = b.dataset.id; syncUI(); requestRender(); }
+};
+// The form adds a new custom entry, or edits an existing one (editingId). Editing a built-in
+// entry stores an override; "Clone to custom" copies whatever is in the form into a new entry.
+let editingId = null;
+const entryById = id => (kind === "furn" ? furnById : matById)(id);
+function openCustomForm(show, editId = null) {
+  const f = $("customForm"); f.hidden = !show;
+  editingId = show ? editId : null;
+  for (const el of f.querySelectorAll(".cf-furn")) el.hidden = kind !== "furn";
+  for (const el of f.querySelectorAll(".cf-mat")) el.hidden = kind === "furn";
+  if (!show) return;
+  const m = editId && entryById(editId);
+  $("cfTitle").textContent = m ? `Edit ${m.name}${m.builtin ? " (built-in)" : ""}` : "New entry";
+  $("cfSubmit").textContent = m ? "Save" : "Add";
+  $("cfClone").hidden = !m; $("cfReset").hidden = !(m && m.builtin && m.edited);
+  $("cfName").value = m ? m.name : ""; $("cfId").textContent = m ? m.id : "—"; $("cfMsg").textContent = "";
+  $("cfColor").value = m ? m.color : "#9a8a70";
+  $("cfLabel").value = m?.label || ""; $("cfLabel").dataset.touched = m ? "1" : "";
+  $("cfCX").value = m?.cx || 1; $("cfCZ").value = m?.cz || 1; $("cfHalf").checked = !!m?.half; $("cfSurface").checked = !!m?.surface; $("cfCounter").checked = !!m?.counter;
+  $("cfShape").innerHTML = SHAPES.map(sh => `<option value="${sh}">${SHAPE_NAMES[sh]}</option>`).join(""); $("cfShape").value = m?.shape || "box";
+  $("cfRecipe").value = formatRecipe(m?.recipe, kind !== "furn");
+  $("cfRecipeHint").textContent = kind === "furn" ? "per piece, e.g. plank*4, nails*8" : "per use, e.g. wall: plank*2, nails*2; floor: plank*1";
+  $("cfFloor").checked = m ? !!m.floor : true; $("cfWalls").checked = m ? !!m.walls : matKindGroup(kind) === "walls";
+  $("cfName").focus();
+}
+function formValues() {
+  const name = $("cfName").value.trim();
+  return kind === "furn"
+    ? { name, label: ($("cfLabel").value || name).slice(0, 4).toUpperCase(), color: $("cfColor").value,
+        cx: clampLimit($("cfCX").value), cz: clampLimit($("cfCZ").value), half: $("cfHalf").checked, surface: $("cfSurface").checked, counter: $("cfCounter").checked,
+        ...($("cfShape").value !== "box" ? { shape: $("cfShape").value } : {}), ...(parseRecipe($("cfRecipe").value, false) ? { recipe: parseRecipe($("cfRecipe").value, false) } : {}) }
+    : { name, color: $("cfColor").value, floor: $("cfFloor").checked, walls: $("cfWalls").checked,
+        ...(parseRecipe($("cfRecipe").value, true) ? { recipe: parseRecipe($("cfRecipe").value, true) } : {}) };
+}
+// Adds a new custom entry from the form; returns false (with a message) if it can't.
+function addCustom(vals) {
+  const id = slug(vals.name), msg = $("cfMsg"), furnMode = kind === "furn";
+  if (!id) { msg.textContent = "Give it a name."; return false; }
+  // Same name -> same id, so an existing id means it is already in the palette.
+  if ((furnMode ? allFurnishings() : allMaterials()).some(m => m.id === id)) { msg.textContent = `"${id}" already exists; change the name.`; return false; }
+  if (!furnMode && !vals.floor && !vals.walls) { msg.textContent = "Pick at least one use."; return false; }
+  checkpoint();
+  (furnMode ? plan.palette.furnishings : plan.palette.materials).push({ id, ...vals });
+  if (furnMode || allMaterials().find(m => m.id === id)[matKindGroup(kind)]) sel[kind] = id;
+  return true;
+}
+$("cfClone").onclick = () => {
+  const vals = formValues(), base = entryById(editingId);
+  // A clone keeps the form's settings; if the name is unchanged it becomes "<name> copy".
+  if (base && slug(vals.name) === base.id) vals.name = `${vals.name} copy`;
+  if (base && kind === "furn") { if (base.h) vals.h = base.h; if (base.group) vals.group = base.group; if (base.size) vals.size = base.size; if (base.selfStack) vals.selfStack = true; }
+  let n = 2; const stem = vals.name;
+  while ((kind === "furn" ? allFurnishings() : allMaterials()).some(m => m.id === slug(vals.name))) vals.name = `${stem} ${n++}`;
+  if (addCustom(vals)) { const id = slug(vals.name); save(); syncUI(); requestRender(); openCustomForm(true, id); }
+};
+$("cfReset").onclick = () => {
+  checkpoint(); delete plan.palette.overrides[(kind === "furn" ? "furn:" : "mat:") + editingId];
+  const id = editingId; save(); syncUI(); requestRender(); openCustomForm(true, id);
+};
+$("btnAddCustom").onclick = () => openCustomForm($("customForm").hidden);
+$("cfCancel").onclick = () => openCustomForm(false);
+$("cfName").oninput = () => {
+  if (editingId) return;                           // an existing entry keeps its id when renamed
+  const id = slug($("cfName").value);
+  $("cfId").textContent = id || "—";
+  if (!$("cfLabel").dataset.touched) $("cfLabel").value = $("cfName").value.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
+};
+$("cfLabel").oninput = () => { $("cfLabel").dataset.touched = $("cfLabel").value ? "1" : ""; };
+$("customForm").onsubmit = e => {
+  e.preventDefault();
+  const vals = formValues(), msg = $("cfMsg");
+  if (editingId) {
+    const m = entryById(editingId);
+    if (!vals.name) { msg.textContent = "Give it a name."; return; }
+    if (kind !== "furn" && !vals.floor && !vals.walls) { msg.textContent = "Pick at least one use."; return; }
+    checkpoint();
+    if (m.builtin) plan.palette.overrides[(kind === "furn" ? "furn:" : "mat:") + m.id] = vals;
+    else Object.assign((kind === "furn" ? plan.palette.furnishings : plan.palette.materials).find(x => x.id === m.id), vals);
+  } else if (!addCustom(vals)) return;
+  $("cfLabel").dataset.touched = "";
+  save(); openCustomForm(false); syncUI(); requestRender();
+};
+function togglePalette() {
+  $("palette").hidden = !$("palette").hidden;
+  $("btnPalette").classList.toggle("on", !$("palette").hidden);
+}
+$("btnPalette").onclick = togglePalette;
+function placePanel() { $("palette").style.top = $("bar").offsetHeight + "px"; }
+// In erase mode the kind buttons pick what to erase; pressing the lit one again goes back to "any".
+const setKind = k => {
+  if (kind === "erase") { eraseKind = eraseKind === k ? "any" : k; eraseSel = null; }
+  else kind = k;
+  openCustomForm(false); syncUI(); requestRender();
+};
+$("modeBuild").onclick = () => { if (kind === "erase") toggleErase(); };
+$("modeErase").onclick = () => { if (kind !== "erase") toggleErase(); };
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => { tool = b.dataset.tool; syncUI(); };
+for (const b of document.querySelectorAll("[data-kind]")) b.onclick = () => setKind(b.dataset.kind);
+$("btnOrient").onclick = toggleOrient;
+$("chkModStairs").onchange = () => { syncUI(); requestRender(); };
+// ---- Resize dialog -------------------------------------------------
+// Photoshop-style canvas size: pick the new X × Z and an anchor; the map zooms out to show the
+// cells that will be added (green) and cut off (red) before OK makes it so.
+const clampN = n => Math.max(1, Math.min(200, n | 0));
+function rzShift() { return { dx: anchorShift(plan.w, rz.w, rz.ax), dz: anchorShift(plan.d, rz.d, rz.az) }; }
+function openResize() {
+  rz = { w: clampN($("inW").value), d: clampN($("inD").value), ax: 1, az: 1, cam: { ...cam } };
+  $("resizeDlg").style.top = $("bar").offsetHeight + 12 + "px";
+  $("resizeDlg").hidden = false; updateResize(); $("rzW").focus();
+}
+function updateResize() {
+  $("rzW").value = rz.w; $("rzD").value = rz.d;
+  const { dx, dz } = rzShift();
+  // Fit the union of the old and new map, in the old map's coordinates.
+  fit(Math.min(0, -dx), Math.max(plan.w, rz.w - dx), Math.min(0, -dz), Math.max(plan.d, rz.d - dz));
+  // How much each change adds and removes: run it on a copy.
+  const copy = deserialize(serialize(plan)); shiftPlan(copy, dx, dz); resizePlan(copy, rz.w, rz.d);
+  const count = p => { let n = 0; for (const L of p.levels.values()) n += L.cells.size + L.edges.size + L.stairs.size + L.furn.size; return n; };
+  const lost = count(plan) - count(copy), added = rz.w * rz.d - Math.max(0, Math.min(plan.w, rz.w - dx) - Math.max(0, -dx)) * Math.max(0, Math.min(plan.d, rz.d - dz) - Math.max(0, -dz));
+  const cut = plan.w * plan.d - (rz.w * rz.d - added);
+  $("rzInfo").innerHTML = `${plan.w} × ${plan.d} → <b>${rz.w} × ${rz.d}</b><br>` +
+    `<span class="grow">${added} cells added</span> · <span class="crop">${cut} cells cut</span>` +
+    (lost ? `<br><span class="crop">${lost} placed piece${lost > 1 ? "s" : ""} will be removed</span>` : "");
+  // 3×3 anchor dots laid out on the map's diamond: x runs down-right, z runs down-left.
+  let svg = `<path d="M75 8 L137 43 L75 78 L13 43 Z" fill="none" stroke="#3a3f44"/>`;
+  for (let az = 0; az < 3; az++) for (let ax = 0; ax < 3; ax++)
+    svg += `<circle data-ax="${ax}" data-az="${az}" cx="${75 + (ax - az) * 31}" cy="${12 + (ax + az) * 15.5}" r="7" class="${ax === rz.ax && az === rz.az ? "on" : ""}"/>`;
+  $("rzAnchor").innerHTML = svg;
+  requestRender();
+}
+function closeResize(apply) {
+  if (!rz) return;
+  if (apply) {
+    const { dx, dz } = rzShift();
+    checkpoint(); shiftPlan(plan, dx, dz); resizePlan(plan, rz.w, rz.d);
+    rz = null; save(); syncUI(); fit();
+  } else { Object.assign(cam, rz.cam); rz = null; }
+  $("resizeDlg").hidden = true; requestRender();
+}
+function drawResizePreview(under) {
+  const { dx, dz } = rzShift(), nx0 = -dx, nz0 = -dz, nx1 = rz.w - dx, nz1 = rz.d - dz;
+  const inOld = (x, z) => x >= 0 && z >= 0 && x < plan.w && z < plan.d;
+  const inNew = (x, z) => x >= nx0 && z >= nz0 && x < nx1 && z < nz1;
+  for (let x = Math.min(0, nx0); x < Math.max(plan.w, nx1); x++) for (let z = Math.min(0, nz0); z < Math.max(plan.d, nz1); z++) {
+    const o = inOld(x, z), n = inNew(x, z); if (o === n || n !== under) continue;
+    diamondPath(x, z, level); ctx.fillStyle = n ? "rgba(110,190,100,0.45)" : "rgba(210,80,70,0.5)"; ctx.fill();
+  }
+  if (!under) outlineRect(nx0, nx1, nz0, nz1, "#7fc47a");
+}
+$("btnResize").onclick = openResize;
+$("labelIn").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); closeLabel(true); } else if (e.key === "Escape") closeLabel(false); e.stopPropagation(); };
+$("labelIn").onblur = () => closeLabel(true);
+$("rzOk").onclick = () => closeResize(true);
+$("rzCancel").onclick = () => closeResize(false);
+$("rzW").oninput = () => { rz.w = clampN($("rzW").value); updateResize(); };
+$("rzD").oninput = () => { rz.d = clampN($("rzD").value); updateResize(); };
+for (const b of document.querySelectorAll("[data-grow]")) b.onclick = () => {
+  const n = +b.dataset.grow; rz.w = clampN(rz.w + 2 * n); rz.d = clampN(rz.d + 2 * n); rz.ax = rz.az = 1; updateResize();
+};
+$("rzAnchor").onclick = e => { const c = e.target.closest("circle"); if (!c) return; rz.ax = +c.dataset.ax; rz.az = +c.dataset.az; updateResize(); };
+$("btnUp").onclick = () => setLevel(level + 1);
+$("btnDown").onclick = () => setLevel(level - 1);
+$("btnUndo").onclick = () => stepHistory(undo, redo);
+$("btnRedo").onclick = () => stepHistory(redo, undo);
+$("btnClear").onclick = () => { checkpoint(); plan.levels.delete(level); save(); syncUI(); requestRender(); };
+$("btnFit").onclick = () => { fit(); requestRender(); };
+$("chkCut").onchange = requestRender;
+$("chkCenter").onchange = requestRender;
+// ---- Files -------------------------------------------------------
+// Where the browser allows it (Chrome/Edge), Save as opens a real save dialog and Save writes
+// back to the same file. Elsewhere it falls back to a download with a name you choose.
+const canPick = "showSaveFilePicker" in window;
+const JSON_TYPES = [{ description: "Zomboid plan", accept: { "application/json": [".json"] } }];
+let fileHandle = null, fileName = "zomboid-plan.json", dirty = false;
+function setFile(name, handle) {
+  fileName = name || fileName; fileHandle = handle || null; dirty = false; showFile();
+}
+function showFile() { $("fileLabel").textContent = (fileHandle || fileName !== "zomboid-plan.json" ? fileName : "unsaved") + (dirty ? " •" : ""); }
+const planText = () => JSON.stringify(serialize(plan), null, 2);
+async function writeTo(handle) {
+  const w = await handle.createWritable(); await w.write(planText()); await w.close();
+}
+async function saveAs() {
+  try {
+    if (canPick) {
+      const h = await showSaveFilePicker({ suggestedName: fileName, types: JSON_TYPES });
+      await writeTo(h); setFile(h.name, h);
+    } else {
+      let name = prompt("Save plan as:", fileName);
+      if (!name) return;
+      if (!/\.json$/i.test(name)) name += ".json";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([planText()], { type: "application/json" }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      setFile(name, null);
+    }
+    hud.textContent = `Saved ${fileName}.`;
+  } catch (err) { if (err.name !== "AbortError") hud.textContent = "Save failed: " + err.message; }
+}
+async function saveFile() {
+  if (!fileHandle) return saveAs();
+  try { await writeTo(fileHandle); setFile(fileHandle.name, fileHandle); hud.textContent = `Saved ${fileName}.`; }
+  catch (err) { hud.textContent = "Save failed: " + err.message; }
+}
+function loadText(text, name, handle) {
+  const next = deserialize(JSON.parse(text));
+  checkpoint(); plan = next; level = 0; save(); setFile(name, handle); syncUI(); fit(); requestRender();
+}
+async function openFile() {
+  if (!("showOpenFilePicker" in window)) return $("fileIn").click();
+  try {
+    const [h] = await showOpenFilePicker({ types: JSON_TYPES });
+    loadText(await (await h.getFile()).text(), h.name, h);
+  } catch (err) { if (err.name !== "AbortError") hud.textContent = "Open failed: " + err.message; }
+}
+$("btnSave").onclick = saveFile;
+$("btnSaveAs").onclick = saveAs;
+$("btnOpen").onclick = openFile;
+$("fileIn").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try { loadText(await file.text(), file.name, null); }
+  catch (err) { hud.textContent = "Open failed: " + err.message; }
+  e.target.value = "";
+};
+showFile();
+// 4 stays Erase so existing habits keep working; the new pieces take 5-8.
+const KIND_KEYS = { "0": "gate", "1": "floor", "2": "wall", "3": "door", "5": "window", "6": "halfwall", "7": "railing", "8": "stairs", "9": "furn" };
+const TOOL_KEYS = { b: "brush", l: "line", t: "rect" };
+const PAN_STEP = 60, PAN_KEYS = { ArrowLeft: [PAN_STEP, 0], ArrowRight: [-PAN_STEP, 0], ArrowUp: [0, PAN_STEP], ArrowDown: [0, -PAN_STEP] };
+addEventListener("keydown", e => {
+  const mod = e.ctrlKey || e.metaKey, kk = e.key.toLowerCase();
+  if (mod && kk === "s") { e.preventDefault(); e.shiftKey ? saveAs() : saveFile(); return; }
+  if (mod && kk === "o") { e.preventDefault(); openFile(); return; }
+  if (rz) { if (e.key === "Escape") closeResize(false); else if (e.key === "Enter") { e.preventDefault(); closeResize(true); } return; }
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;   // checkboxes keep hotkeys working
+  if (e.target.type === "checkbox" && e.key === " ") return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); stepHistory(e.shiftKey ? redo : undo, e.shiftKey ? undo : redo); return; }
+  if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); stepHistory(redo, undo); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "PageUp") { e.preventDefault(); setLevel(level + 1); }
+  else if (e.key === "PageDown") { e.preventDefault(); setLevel(level - 1); }
+  else if (TOOL_KEYS[k]) { tool = TOOL_KEYS[k]; syncUI(); requestRender(); }
+  else if (k === "r") toggleOrient(e.shiftKey);
+  else if (k === "c" && kind === "furn") { furnCorner = !furnCorner; syncUI(); requestRender(); }
+  else if (PAN_KEYS[e.key]) { e.preventDefault(); cam.x += PAN_KEYS[e.key][0]; cam.y += PAN_KEYS[e.key][1]; requestRender(); }
+  else if (k === "p") togglePalette();
+  else if (k === "4") toggleErase();
+  else if (KIND_KEYS[k]) setKind(KIND_KEYS[k]);
+});
+addEventListener("resize", () => { resizeCanvas(); placePanel(); requestRender(); });
+
+// ---- Boot --------------------------------------------------------
+resizeCanvas(); placePanel(); $("btnPalette").classList.add("on"); syncUI(); fit(); requestRender();
+// Debug hook for testing in the console; not used by the app itself.
+window.__planner = { get plan() { return plan; }, serialize: () => serialize(plan), deserialize, cam, get cutSet() { return cutSet; } };
+}
+</script>
+</body>
+</html>
