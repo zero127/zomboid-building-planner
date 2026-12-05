@@ -393,6 +393,7 @@
           <p><b>Author:</b> Dan (<a href="https://github.com/zero127" target="_blank" rel="noopener">zero127</a>)<br><b>Co-author:</b> Claude, an AI by Anthropic</p>
           <p>For openness and transparency's sake: this planner was agentic-engineered by Dan with the help of Claude Code. Provided free, with love, to the Zomboid community.</p>
           <p><b>Source:</b> <a href="https://github.com/zero127/zomboid-building-planner" target="_blank" rel="noopener">github.com/zero127/zomboid-building-planner</a></p>
+          <p><b>Other planners:</b><br>If this tool isn't for you and you want something more robust. try this one: its impressive as hell <a href="https://pzdecorator.org" target="_blank" rel="noopener">pzdecorator.org</a><br>If this tool isn't for you and you want something more light weight, try this, its what inspired me to make this. Used the hell out of it til I wanted a bit more. <a href="https://pzbaseplanner.com/" target="_blank" rel="noopener">pzbaseplanner.com</a></p>
           <p class="muted">Project Zomboid, its name, art and concepts belong to The Indie Stone. This is an unofficial, free, non-commercial fan tool made to celebrate the game. It is not made, endorsed or sponsored by The Indie Stone. Original code; no game files are used.</p>
         </section>
       </div>
@@ -1609,6 +1610,7 @@ const rectPts = (u0, u1, h0, h1) => [[u0, h0], [u1, h0], [u1, h1], [u0, h1]];
 // Door leaves (Dan, 1.2): wood, metal or scrap, and a security door behind a mod option; shut, one knob, two hinges.
 const DOOR_STYLES = { wood: "#8a5a34", metal: "#8f989e", scrap: "#7d6a55", security: "#3d4349" };
 function doorLeaf(x, z, dir, lv, style, top) {
+  if (style === "none") return;                     // empty doorway (Dan, 1.2.2): the opening with no leaf
   const base = DOOR_STYLES[style] || DOOR_STYLES.wood, u0 = JAMB_W, u1 = 1 - JAMB_W, h0 = 3, T = 0.06;
   if (top <= h0 + 2) return;
   edgeSlab(x, z, dir, lv, u0, u1, h0, top, styleFor(base), T);
@@ -3561,11 +3563,12 @@ function toggleErase() {
   openCustomForm(false); syncUI(); requestRender();
 }
 // Gates and fences come in styles (picked above their palette).
-const EDGE_STYLES_ALL = { gate: ["bars", "grid", "solid"], railing: ["bars", "solid", "farmgate"], door: ["wood", "metal", "scrap", "security"], window: ["glass", "cross"] };
-const STYLE_NAMES = { bars: "Bars", grid: "Grid", solid: "Solid", farmgate: "Farm gate", wood: "Wood", metal: "Metal", scrap: "Scrap", security: "Security", glass: "Plain glass", cross: "Wood cross" };
+const EDGE_STYLES_ALL = { gate: ["bars", "grid", "solid"], railing: ["bars", "solid", "farmgate"], door: ["wood", "metal", "scrap", "none", "security"], window: ["glass", "cross"] };
+const STYLE_NAMES = { bars: "Bars", grid: "Grid", solid: "Solid", farmgate: "Farm gate", wood: "Wood", metal: "Metal", scrap: "Scrap", none: "No door", security: "Security", glass: "Plain glass", cross: "Wood cross" };
 // Door types as small coloured door icons with a tooltip (Dan, 1.2): tan wood, light grey steel, rusty dark grey scrap.
-const DOOR_ICON = { wood: ["Wood Door", "#c9a06a"], metal: ["Steel Door", "#b9c0c5"], scrap: ["Scrap Door", "#5f5650"], security: ["Security Door (modded)", "#3d4349"] };
+const DOOR_ICON = { wood: ["Wood Door", "#c9a06a"], metal: ["Steel Door", "#b9c0c5"], scrap: ["Scrap Door", "#5f5650"], none: ["No door", "none"], security: ["Security Door (modded)", "#3d4349"] };
 function doorIcon(st) {
+  if (st === "none") return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 1.8" opacity=".75"/></svg>`;   // empty doorway: a ghost outline (Dan, 1.2.2)
   const [, col] = DOOR_ICON[st], extra = st === "scrap" ? `<rect x="7" y="5" width="6" height="5" fill="#7a5238"/><rect x="11" y="12" width="6" height="6" fill="#77807f"/><rect x="7" y="15" width="4" height="4" fill="#8a5a3a"/>`
     : st === "wood" ? `<rect x="8" y="5" width="8" height="5" fill="none" stroke="#8a6438" stroke-width="1"/><rect x="8" y="13" width="8" height="6" fill="none" stroke="#8a6438" stroke-width="1"/>`
     : st === "security" ? `<rect x="10.5" y="5" width="3" height="5" fill="#15181a"/>` : "";
@@ -4625,12 +4628,14 @@ function renderBlueprint(lv) {
       g.lineCap = "butt"; line(f0, f1, 6); g.strokeStyle = "#fff"; line(f0, f1, 3.6); g.strokeStyle = "#000"; line(f0, f1, 1);
     } else if (v.kind === "door") {                               // jambs, then the leaf and its swing into +x / +z
       line(0, JAMB_W, 6); line(1 - JAMB_W, 1, 6);
-      const [hx, hy] = at(JAMB_W), r = (1 - 2 * JAMB_W) * S;   // swing side: +z for "x" doors, +x for "z" doors (my pick)
-      const px = d === "x" ? 0 : 1, py = d === "x" ? 1 : 0;
-      g.lineCap = "butt"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + px * r, hy + py * r); g.stroke();
-      g.lineWidth = 0.8; g.setLineDash([3, 2]); g.beginPath();
-      const a0 = Math.atan2(py, px), a1 = Math.atan2(uy, ux);
-      g.arc(hx, hy, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); g.setLineDash([]);
+      if (v.style !== "none") {                                   // an empty doorway shows its jambs only
+        const [hx, hy] = at(JAMB_W), r = (1 - 2 * JAMB_W) * S;   // swing side: +z for "x" doors, +x for "z" doors (my pick)
+        const px = d === "x" ? 0 : 1, py = d === "x" ? 1 : 0;
+        g.lineCap = "butt"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + px * r, hy + py * r); g.stroke();
+        g.lineWidth = 0.8; g.setLineDash([3, 2]); g.beginPath();
+        const a0 = Math.atan2(py, px), a1 = Math.atan2(uy, ux);
+        g.arc(hx, hy, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); g.setLineDash([]);
+      }
     } else if (v.kind === "halfwall") { g.strokeStyle = "#000"; line(0, 1, 6); g.strokeStyle = "#fff"; g.lineCap = "butt"; line(0.04, 0.96, 3); }
     else if (v.kind === "railing") {                               // fence: thin line with posts
       line(0, 1, 1.6); g.lineWidth = 1.2; g.beginPath();

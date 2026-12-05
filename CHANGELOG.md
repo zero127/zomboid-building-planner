@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 (5 December 2026): Empty doorways and other planners
+
+- New door type, No door (the dashed outline in the door picker): an empty doorway, an opening in the wall with no door in it, joined to its wall like the other doors. Blueprints show its jambs with no swing
+- Credits and the README link to two other planners worth a look: pzdecorator.org and pzbaseplanner.com
+
 ## 1.2.1 (5 December 2026): Seamless doors and corners
 
 - Full-height doors join their walls like windows do: one slab round the doorway, brick and plank lines carried round it, no seams

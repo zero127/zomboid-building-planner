@@ -8,6 +8,11 @@ A free, single-page planner for Project Zomboid-style houses. Paint floors, wall
 
 What's new: see the [changelog](CHANGELOG.md).
 
+### Other planners
+
+- If this tool isn't for you and you want something more robust. try this one: its impressive as hell [pzdecorator.org](https://pzdecorator.org)
+- If this tool isn't for you and you want something more light weight, try this, its what inspired me to make this. Used the hell out of it til I wanted a bit more. [pzbaseplanner.com](https://pzbaseplanner.com/)
+
 ## How to use it
 
 ### Building
@@ -42,6 +47,7 @@ Press **E**, or click the hammer/eraser buttons. Erase mode only removes the kin
 - Counters, cupboards and the kitchen sink have three colours: **Top**, **Body** and **Fittings** (the door knobs), set at the top of the palette when a counter is picked. The default is wood. Middle-click a counter to pick its colours up. The last three colour trios you placed show as dots under **Recent**, one click to reuse.
 - Turn off **Auto counter corners** in Options (Map & view) to place counters by hand: pick **Counter (corner)** (Kitchen) for a corner cabinet, which shows both of its fronts, or the regular counter, and aim either with **R**.
 - Gates and fences have styles at the top of the palette: bars, grid, solid, or a farm gate.
+- Doors come in wood, steel and scrap, plus **No door** (the dashed outline): an empty doorway, the opening with no door in it.
 
 ### Getting around
 
