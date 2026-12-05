@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (5 December 2026): Seamless doors and corners
+
+- Full-height doors join their walls like windows do: one slab round the doorway, brick and plank lines carried round it, no seams
+- Wall corners line up: where a wall along one axis meets a wall along the other, one owns the corner square, so tops no longer overlap or show seam lines at either kind of corner
+
 ## 1.2.0 (5 December 2026): New models, workstations and an options menu
 
 - Stairs block furnishings on all three stair tiles; the first free tile is under the landing
