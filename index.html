@@ -15,8 +15,8 @@
   .phead { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
   #buildTitle { flex:1; min-width:0; font-size:14px; font-weight:600; color:var(--accent); background:transparent; border-color:transparent; padding:4px 4px; }
   #buildTitle:hover { border-color:#444; }
-  #btnSettings { display:flex; align-items:center; gap:5px; padding:4px 8px; flex:none; font-size:12px; }
-  #btnSettings svg { width:16px; height:16px; }
+  .hbtn { display:flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; flex:none; }
+  .hbtn svg { width:17px; height:17px; }
   .pmeta { display:grid; grid-template-columns:1.25fr 1fr; gap:5px; margin-bottom:10px; }
   .pmeta input { min-width:0; }
   #settings { display:grid; gap:6px; }
@@ -63,6 +63,7 @@
   .foldall button { flex:1; padding:2px 4px; font-size:10px; }
   .foldall.pfold { grid-column:1 / -1; }
   #furnFly .foldall { margin-bottom:6px; }
+  #furnFilter { width:100%; box-sizing:border-box; margin-bottom:8px; font-size:13px; }
   #furnFly .fg { margin:6px 0 3px; }
   #furnFly .fg:first-child { margin-top:0; }
   #furnFly .fgrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 8px; padding-left:6px; }
@@ -183,7 +184,7 @@
     <button id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7H10a5.5 5.5 0 0 0 0 11h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13 3.5 17 7l-4 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
-<div id="furnFly" hidden role="menu" aria-label="Furnishings"></div>
+<div id="furnFly" hidden role="menu" aria-label="Furnishings"><input id="furnFilter" type="text" placeholder="Filter furnishings… (Enter picks the first)" autocomplete="off" aria-label="Filter furnishings"><div id="furnList"></div></div>
 <canvas id="cv"></canvas>
 <div id="labelPop" hidden><input id="labelIn" type="text" maxlength="40" placeholder="Room name" autocomplete="off"><div class="muted">Enter saves · empty removes · Esc cancels</div></div>
 <div id="resizeDlg" hidden>
@@ -199,7 +200,9 @@
 <div id="palette">
   <div class="phead">
     <input id="buildTitle" type="text" maxlength="60" placeholder="Untitled build" autocomplete="off" aria-label="Build title">
-    <button id="btnSettings" title="Settings" aria-expanded="false">Settings <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="2.75 2.75"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg></button>
+    <button id="hdrSave" class="hbtn" title="Save (Ctrl+S)" aria-label="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 3v5h7V3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="13" width="9" height="6" rx="1" fill="currentColor"/></svg></button>
+    <button id="hdrDownload" class="hbtn" title="Download a copy (Save as…, Ctrl+Shift+S)" aria-label="Download a copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6.5 10l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20.5h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="btnSettings" class="hbtn" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.5h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
   </div>
   <div class="pmeta">
     <input id="buildCoords" type="text" maxlength="30" placeholder="Map coords, e.g. 10600, 9800" autocomplete="off" aria-label="World map coordinates">
@@ -408,7 +411,7 @@ for (const f of DEFAULT_FURNISHINGS) if (f.id === "counter") Object.assign(f, { 
 for (const f of DEFAULT_FURNISHINGS) if (f.id === "table" || f.id === "counter") f.surface = true;
 // Looks (Dan's list). `shape` picks how a piece is drawn; anything without one is a labelled box.
 // Tables are rectangles that link up to 4×1. Colours and the exact proportions are my guesses.
-const SHAPES = ["wallshelf", "woodcrate", "metalcrate", "metalcab", "toolchest", "clothesrack", "locker", "shelving", "tvopen", "endtable", "armoire", "pedestal", "generator", "barrel", "farmplot", "treebox", "flowerbox", "tvstand", "crt", "bookcase", "toploader", "frontloader", "bed", "bath", "bathshower", "shower", "showerhead", "box", "table", "roundtable", "tv", "stove", "fridge", "fridgeind", "couch", "chair", "icefreezer"];
+const SHAPES = ["deckoven", "chestfreezer", "wallshelf", "woodcrate", "metalcrate", "metalcab", "toolchest", "clothesrack", "locker", "shelving", "tvopen", "endtable", "armoire", "pedestal", "generator", "barrel", "farmplot", "treebox", "flowerbox", "tvstand", "crt", "bookcase", "toploader", "frontloader", "bed", "bath", "bathshower", "shower", "showerhead", "box", "table", "roundtable", "tv", "stove", "fridge", "fridgeind", "couch", "chair", "icefreezer"];
 const setF = (id, props) => Object.assign(DEFAULT_FURNISHINGS.find(f => f.id === id), props);
 setF("table", { shape: "table", cx: 1, cz: 4, h: 0.85, group: "Dining" });
 setF("couch", { shape: "couch", cx: 1, cz: 3, h: 1.0, group: "Common" });
@@ -458,11 +461,11 @@ DEFAULT_FURNISHINGS.push(
   mk("Flowers", "FLWR", "#6b5a45", { shape: "flowerbox", h: 0.4, group: "Outdoor" }),
   mk("Wood CRT TV", "WTV", "#6e4a2e", { shape: "crt", crt: "wood", h: 0.78, group: "Common" }),
   mk("Black CRT TV", "BTV", "#2a2c2f", { shape: "crt", crt: "black", h: 0.5, group: "Common" }),
-  mk("Chest freezer", "CFZ", "#eef0f0", { counter: true, h: 2.5 / 3, cz: 20, group: "Kitchen" }),
+  mk("Chest freezer", "CFZ", "#eef0f0", { shape: "chestfreezer", h: 2.5 / 3, cz: 20, group: "Kitchen" }),
   mk("Ice freezer", "ICE", "#a9d3ea", { shape: "icefreezer", h: 1.15, size: [2, 1], group: "Kitchen" }),
   mk("Industrial fridge", "IFR", "#aab1b6", { shape: "fridgeind", h: FRIDGE_H, group: "Kitchen" }),
   mk("Industrial double fridge", "IDF", "#aab1b6", { shape: "fridgeind", h: FRIDGE_H, size: [2, 1], group: "Kitchen" }),
-  mk("Industrial oven", "IOV", "#8f969b", { shape: "stove", h: 0.9, size: [2, 1], group: "Kitchen" }),
+  mk("Industrial oven", "IOV", "#8f969b", { shape: "deckoven", h: 1.7, size: [2, 1], group: "Kitchen" }),   // stacked pizza-style deck ovens (Dan)
 );
 // Vanilla utilities (Build 42 workstations). Sizes and recipes come from fan wikis (pzwiki itself
 // would not load), so treat them as GUESSES to check in game: the dome kiln (2×2) and primitive
@@ -538,6 +541,7 @@ DEFAULT_FURNISHINGS.push(
   mk("Military locker (short)", "LKS", "#6c7350", { id: "military-locker-short", shape: "locker", h: 1.25, group: "Storage", surface: true }),
   mk("Military locker (tall)", "LKT", "#6c7350", { id: "military-locker-tall", shape: "locker", h: 2.3, group: "Storage" }),
 );
+setF("wood-shelf", { name: "Wood bookshelf", shape: "bookcase", tags: ["Common"] });   // wood shelves are bookshelves (Dan); id kept for old plans
 setF("metal-shelf", { shape: "shelving", color: "#4a4e52", tags: ["Garage"] });   // dark grey, four shelves on corner posts
 // Per tile, per level, at most this many furnishings stacked on top of each other.
 const STACK_MAX = 3;
@@ -949,6 +953,7 @@ function deserialize(o) {
         ...(typeof rest.upper === "string" && rest.upper ? { upper: rest.upper === "counter" ? "cupboard" : FURN_ALIASES[rest.upper] || rest.upper } : {}),   // old wall cabinets were counters
         ...((rest.urot | 0) % 4 ? { urot: (rest.urot | 0) % 4 } : {}), ...(validTrio(rest.ucc) ? { ucc: { t: rest.ucc.t, b: rest.ucc.b, f: rest.ucc.f } } : {}),
         ...(validTrio(rest.cc) ? { cc: { t: rest.cc.t, b: rest.cc.b, f: rest.cc.f } } : {}) };
+      if (meta.upper && furnById(meta.upper) && !furnById(meta.upper).wallUnit) meta.upper = "cupboard";   // old wall cabinets made from other counter pieces
       if (ids.length || meta.upper) setFurn(plan, x | 0, z | 0, lv, makeFurn(meta.anchor ? ids.slice(0, 1) : ids, meta));
     }
     for (const l of L0.labels || []) {
@@ -1333,8 +1338,9 @@ function groupFurn(furn, lv = level) {
     const f = furnById(v.id), A = clampLimit(f?.cx), B = clampLimit(f?.cz);
     // Identical stacks, same way round, merge; corners never. Counter runs join whichever way they face.
     const rotSig = u => "@" + (u.rot || 0) + (u.cc ? "#" + u.cc.t + u.cc.b + u.cc.f : "");
-    const sig = furnStack(v).join("|") + rotSig(v) + (v.corner && !isCounter(v.id) ? "c" + k0 : "");
-    const same = (a, b, pa, pb) => { const u = left.get(key(a, b)); return !!u && !(u.corner && !isCounter(u.id)) && furnStack(u).join("|") + rotSig(u) === sig && open(pa, pb, a, b); };
+    // Only the bottom piece decides what links up: a TV on one table of a run doesn't split it (Dan).
+    const sig = furnStack(v)[0] + rotSig(v) + (v.corner && !isCounter(v.id) ? "c" + k0 : "");
+    const same = (a, b, pa, pb) => { const u = left.get(key(a, b)); return !!u && !(u.corner && !isCounter(u.id)) && furnStack(u)[0] + rotSig(u) === sig && open(pa, pb, a, b); };
     let best = null;
     const M = Math.max(A, B), run = isCounter(v.id);   // a counter run only grows along its front
     for (const [mx, mz] of run ? [(v.rot || 0) % 2 ? [1, M] : [M, 1]] : [[A, B], [B, A]]) {
@@ -1343,8 +1349,10 @@ function groupFurn(furn, lv = level) {
       while (d < mz) { let ok = true; for (let i = 0; i < w; i++) if (!same(x + i, z + d, x + i, z + d - 1) || (i && !open(x + i - 1, z + d, x + i, z + d))) { ok = false; break; } if (!ok) break; d++; }
       if (!best || w * d > best.w * best.d) best = { w, d };
     }
-    for (let i = 0; i < best.w; i++) for (let j = 0; j < best.d; j++) left.delete(key(x + i, z + j));
-    out.push({ x, z, w: best.w, d: best.d, v });
+    const tiles = [];
+    for (let i = 0; i < best.w; i++) for (let j = 0; j < best.d; j++) { const k = key(x + i, z + j); tiles.push([x + i, z + j, left.get(k)]); left.delete(k); }
+    tiles.sort((a, b) => a[0] + a[1] - b[0] - b[1]);               // what sits on top draws back to front
+    out.push({ x, z, w: best.w, d: best.d, v, tiles });
   }
   return out;
 }
@@ -1367,16 +1375,20 @@ function leanSide(x, z, w, d, lv) {
   return best;
 }
 // Draws a tile's (or merged block's) whole stack, bottom to top.
+// The bottom piece draws across the whole linked block; what's stacked on top draws tile by tile.
 function drawFurn(x, z, lv, v, w = 1, d = 1, blk = null, upper = false) {
-  let y = upper ? 2 * SLOT_H() : 0;
+  const y0 = upper ? 2 * SLOT_H() : 0, hOver = upper ? SLOT_H() : 0, ids = furnStack(v);
+  if (!ids.length) return;
   drawRot = v?.rot || 0; drawCC = v?.cc || null;
   furnFront = v;                                   // the bottom item shows which way it faces
-  for (const id of furnStack(v)) {
-    pickClear();
-    y += drawFurnItem(x, z, lv, id, w, d, y, isCounter(id) && y === (upper ? 2 * SLOT_H() : 0) ? counterShape(x, z, w, d, lv, v, blk) : null, upper ? SLOT_H() : 0);
-    furnFront = null; pickHook?.({ type: "furn", id, v }); if (flatFurn) break;   // flat: bottom item only
+  pickClear();
+  const h = drawFurnItem(x, z, lv, ids[0], w, d, y0, isCounter(ids[0]) ? counterShape(x, z, w, d, lv, v, blk) : null, hOver);
+  furnFront = null; pickHook?.({ type: "furn", id: ids[0], v });
+  if (flatFurn) return;                            // flat: bottom item only
+  for (const [tx, tz, tv] of blk?.tiles || [[x, z, v]]) {
+    let y = y0 + h; drawRot = tv?.rot || 0; drawCC = tv?.cc || null;
+    for (const id of furnStack(tv).slice(1)) { pickClear(); y += drawFurnItem(tx, tz, lv, id, 1, 1, y, null, hOver); pickHook?.({ type: "furn", id, v: tv }); }
   }
-  furnFront = null;
 }
 // Counter geometry: boxes 3/4 deep against the back side(s), plus which way the front faces.
 const BACK_TO_ROT = { zmin: 0, xmax: 1, zmax: 2, xmin: 3 };   // the facing (rot) of a piece whose back is on that side
@@ -1462,7 +1474,7 @@ function drawUnknown(x, z, lv, id, w, d, y0, hOver) {
   return H;
 }
 let furnFront = null, drawRot = 0, drawCC = null;
-const SHAPE_NAMES = { wallshelf: "Wall shelf", woodcrate: "Wood crate", metalcrate: "Metal crate", metalcab: "Metal cabinet", toolchest: "Tool chest", clothesrack: "Clothes rack", locker: "Locker", shelving: "Metal shelving", tvopen: "TV stand (open)", endtable: "End table", armoire: "Armoire", pedestal: "Pedestal sink", generator: "Generator", barrel: "Rain barrel", farmplot: "Farm plot", treebox: "Marker box: tree", flowerbox: "Marker box: flowers", tvstand: "TV stand", crt: "CRT TV", bookcase: "Bookcase", toploader: "Top-loading washer/dryer", frontloader: "Front-loading washer", bed: "Bed", bath: "Bath", bathshower: "Bath + shower", shower: "Shower stall", showerhead: "Wall shower", box: "Labelled box", table: "Table", roundtable: "Round table", tv: "TV", stove: "Stove / oven", fridge: "Fridge (60s)",
+const SHAPE_NAMES = { deckoven: "Deck oven", chestfreezer: "Chest freezer", wallshelf: "Wall shelf", woodcrate: "Wood crate", metalcrate: "Metal crate", metalcab: "Metal cabinet", toolchest: "Tool chest", clothesrack: "Clothes rack", locker: "Locker", shelving: "Metal shelving", tvopen: "TV stand (open)", endtable: "End table", armoire: "Armoire", pedestal: "Pedestal sink", generator: "Generator", barrel: "Rain barrel", farmplot: "Farm plot", treebox: "Marker box: tree", flowerbox: "Marker box: flowers", tvstand: "TV stand", crt: "CRT TV", bookcase: "Bookcase", toploader: "Top-loading washer/dryer", frontloader: "Front-loading washer", bed: "Bed", bath: "Bath", bathshower: "Bath + shower", shower: "Shower stall", showerhead: "Wall shower", box: "Labelled box", table: "Table", roundtable: "Round table", tv: "TV", stove: "Stove / oven", fridge: "Fridge (60s)",
   fridgeind: "Industrial fridge", couch: "Couch / armchair", chair: "Chair", icefreezer: "Ice freezer" };
 // Shaped furnishings. Parts are laid out in the piece's own frame: a runs along its front
 // (0..W), b runs from its back (0) to its front (D), heights are fractions of H. Then each part
@@ -1527,6 +1539,30 @@ function drawShape(f, c, x, z, w, d, lv, y0, H) {
           const m = (h0 + h1) / 2;
           frontQuad(world, D - 0.18, rot, W / 2 - 0.07, W / 2 + 0.07, y0 + H * (m - 0.03), y0 + H * (m + 0.03), "#c9a477", "transparent");
         }
+      });
+      break;
+    }
+    case "deckoven": {                                              // two stacked deck ovens on legs: a wide door, window and bar handle each
+      const legs = 0.12, steel = dark;
+      for (const a of [0.08, W - 0.14]) for (const b of [0.12, D - 0.16]) box(a, a + 0.06, b, b + 0.06, 0, legs, steel);
+      box(0.04, W - 0.04, 0.06, D - 0.06, legs, 0.96);
+      box(W - 0.4, W - 0.25, 0.1, 0.25, 0.96, 1);                  // flue at the back
+      marks.push(() => {
+        const bF = D - 0.06, deck = (1 - legs - 0.04) / 2;
+        for (let k = 0; k < 2; k++) {
+          const h0 = legs + 0.02 + k * deck, h1 = h0 + deck - 0.03;
+          frontQuad(world, bF, rot, 0.1, W - 0.1, y0 + H * h0, y0 + H * h1, "rgba(255,255,255,.06)", c.edge);
+          frontQuad(world, bF, rot, W * 0.3, W * 0.7, y0 + H * (h0 + deck * 0.25), y0 + H * (h0 + deck * 0.6), "#2b2d30", "rgba(0,0,0,.5)");   // window
+          frontQuad(world, bF, rot, W * 0.2, W * 0.8, y0 + H * (h1 - deck * 0.14), y0 + H * (h1 - deck * 0.08), "#d4d8db", "transparent");   // handle bar
+        }
+      });
+      break;
+    }
+    case "chestfreezer": {                                          // white chest with a lid line and a handle
+      box(0.05, W - 0.05, 0.08, D - 0.08, 0, 1);
+      marks.push(() => {
+        frontQuad(world, D - 0.08, rot, 0.05, W - 0.05, y0 + H * 0.84, y0 + H * 0.86, "rgba(0,0,0,.25)", "transparent");   // lid seam
+        frontQuad(world, D - 0.08, rot, W / 2 - 0.15, W / 2 + 0.15, y0 + H * 0.72, y0 + H * 0.78, "#9aa3a9", "transparent");   // handle
       });
       break;
     }
@@ -2699,6 +2735,7 @@ function paletteEntries() {
   return g ? allMaterials().filter(m => m[g]) : [];
 }
 function renderPalette() {
+  if (!$("furnFly").hidden && (kind === "furn" || kind === "erase")) renderFurnMenu();   // the menu shows the same pick (Dan)
   const erasing = kind === "erase", kind_ = palKind();
   $("palTitle").textContent = erasing ? `Erase · ${eraseKind === "any" ? "anything" : KIND_NAMES[eraseKind]}${eraseSel ? " · " + ((eraseKind === "furn" ? furnById : matById)(eraseSel)?.name || eraseSel) : ""}` : `Palette · ${KIND_NAMES[kind]}`;
   const list = paletteEntries();
@@ -2772,7 +2809,7 @@ $("palGrid").onclick = e => {
   const fa = e.target.closest("[data-foldall]");
   if (fa) { setAllGroups(fa.dataset.foldall === "1"); renderPalette(); if (!$("furnFly").hidden) renderFurnMenu(); return; }
   const gh = e.target.closest("[data-grp]");
-  if (gh) { toggleGroup(gh.dataset.grp); renderPalette(); return; }
+  if (gh) { toggleGroup(gh.dataset.grp); renderPalette(); if (!$("furnFly").hidden) renderFurnMenu(); return; }
   const tr = e.target.closest("[data-trio]");
   if (tr) { setTrio(tr.dataset.trio === "def" ? CTR_DEF : ctrRecent[+tr.dataset.trio]); syncUI(); requestRender(); return; }
   if (e.target.closest("[data-cc]")) return;
@@ -2946,6 +2983,7 @@ function placePanel() {
   const d = $("dock"), saved = dockPos || { x: 10, y: 0 + 10 };
   d.style.left = Math.max(0, Math.min(innerWidth - d.offsetWidth, saved.x)) + "px";
   d.style.top = Math.max(0, Math.min(innerHeight - 40, saved.y)) + "px";
+  if (typeof placeFurnMenu === "function") placeFurnMenu();   // the menu follows the dock
 }
 // The floating build palette: drag it by the grip; it remembers where you left it.
 let dockPos = null;
@@ -2967,6 +3005,14 @@ const setKind = k => {
 // Picking one selects it (in erase mode: sets the erase filter) and closes the menu.
 function renderFurnMenu() {
   const erasing = kind === "erase", cur = erasing ? eraseSel : sel.furn;
+  const q = $("furnFilter").value.trim().toLowerCase();
+  if (q) {                                          // filtering: every match once, groups ignored, nothing folded
+    const seen = new Set(), hits = furnRows().filter(m => !seen.has(m.id) && seen.add(m.id) &&
+      [m.name, m.label, m.id, ...tagsOf(m)].some(t => String(t).toLowerCase().includes(q)));
+    $("furnList").innerHTML = hits.length ? `<div class="fgrid">` + hits.map(m => `<button class="fi${cur === m.id ? " on" : ""}" data-fid="${esc(m.id)}" title="${esc(m.name)}"><span class="lbl" style="border-color:${m.color}">${esc(m.label)}</span>${esc(m.name)}</button>`).join("") + `</div>`
+      : `<div class="muted">Nothing matches “${esc(q)}”.</div>`;
+    return;
+  }
   const list = furnRows();
   let html = foldAllRow("ffold") + (erasing ? `<div class="fg">Erase</div><div class="fgrid"><button class="fi${cur ? "" : " on"}" data-fid="">Any furnishing</button></div>` : ""), last = null;
   for (const m of list) {
@@ -2974,21 +3020,29 @@ function renderFurnMenu() {
     if (g !== last) { html += (last !== null ? "</div>" : "") + groupHead(g, list.filter(x => x._g === g).length, "fg") + `<div class="fgrid">`; last = g; }
     if (!collapsed.has(g)) html += `<button class="fi${cur === m.id ? " on" : ""}" data-fid="${esc(m.id)}" title="${esc(m.name)}"><span class="lbl" style="border-color:${m.color}">${esc(m.label)}</span>${esc(m.name)}</button>`;
   }
-  $("furnFly").innerHTML = html + (last !== null ? "</div>" : "");
+  $("furnList").innerHTML = html + (last !== null ? "</div>" : "");
 }
 function openFurnMenu() {
   if (!$("furnFly").hidden) return closeFurnMenu();
   if (kind === "erase") { eraseKind = "furn"; } else kind = "furn";
   openCustomForm(false); syncUI(); requestRender();
   renderFurnMenu();
-  const fly = $("furnFly"), d = $("dock").getBoundingClientRect(), b = document.querySelector('#dock [data-kind="furn"]').getBoundingClientRect();
-  fly.hidden = false;
+  $("furnFly").hidden = false; placeFurnMenu();
+  setTimeout(() => { $("furnFilter").focus(); $("furnFilter").select(); }, 0);   // after the F key has gone by, so it isn't typed in
+  document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "true");
+}
+// Beside the dock, next to its furnishing button, kept on screen. Runs again whenever the menu or
+// the window changes size (Dan), so it never needs closing and reopening to fit.
+function placeFurnMenu() {
+  const fly = $("furnFly"); if (fly.hidden) return;
+  const d = $("dock").getBoundingClientRect(), b = document.querySelector('#dock [data-kind="furn"]').getBoundingClientRect();
   const left = d.right + 8 + fly.offsetWidth > innerWidth ? Math.max(4, d.left - 8 - fly.offsetWidth) : d.right + 8;
   fly.style.left = left + "px";
   fly.style.top = Math.max(10, Math.min(innerHeight - fly.offsetHeight - 10, b.top - 40)) + "px";
-  document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "true");
 }
-function closeFurnMenu() { $("furnFly").hidden = true; document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "false"); }
+new ResizeObserver(placeFurnMenu).observe($("furnFly"));
+addEventListener("resize", placeFurnMenu);
+function closeFurnMenu() { $("furnFilter").blur(); $("furnFly").hidden = true; document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "false"); }
 $("furnFly").onclick = e => {
   const fa = e.target.closest("[data-foldall]");
   if (fa) { setAllGroups(fa.dataset.foldall === "1"); renderFurnMenu(); renderPalette(); return; }
@@ -2997,8 +3051,14 @@ $("furnFly").onclick = e => {
   const b = e.target.closest("[data-fid]"); if (!b) return;
   if (kind === "erase") eraseSel = b.dataset.fid || null; else sel.furn = b.dataset.fid;
   closeFurnMenu(); syncUI(); requestRender();
+  $("palGrid").querySelector(".swatch.on")?.scrollIntoView({ block: "nearest" });   // and the side panel shows it
 };
-addEventListener("pointerdown", e => { if (!$("furnFly").hidden && !e.target.closest("#furnFly") && !e.target.closest('#dock [data-kind="furn"]')) closeFurnMenu(); }, true);
+$("furnFilter").oninput = () => renderFurnMenu();
+$("furnFilter").onkeydown = e => {
+  if (e.key === "Escape") { e.stopPropagation(); if ($("furnFilter").value) { $("furnFilter").value = ""; renderFurnMenu(); } else closeFurnMenu(); }
+  else if (e.key === "Enter") { const b = $("furnList").querySelector("[data-fid]:not([data-fid=''])") || $("furnList").querySelector("[data-fid]"); if (b) b.click(); }
+};
+addEventListener("pointerdown", e => { if (!$("furnFly").hidden && !e.target.closest("#furnFly") && !e.target.closest("#palette") && !e.target.closest('#dock [data-kind="furn"]')) closeFurnMenu(); }, true);
 $("modeBuild").onclick = () => { if (kind === "erase") toggleErase(); };
 $("modeErase").onclick = () => { if (kind !== "erase") toggleErase(); };
 for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => { tool = b.dataset.tool; syncUI(); };
@@ -3121,7 +3181,7 @@ async function openFile() {
     loadText(await (await h.getFile()).text(), h.name, h);
   } catch (err) { if (err.name !== "AbortError") hud.textContent = "Open failed: " + err.message; }
 }
-$("btnSave").onclick = saveFile;
+$("btnSave").onclick = saveFile; $("hdrSave").onclick = saveFile; $("hdrDownload").onclick = saveAs;
 $("btnSaveAs").onclick = saveAs;
 $("btnOpen").onclick = openFile;
 $("fileIn").onchange = async e => {
@@ -3157,7 +3217,7 @@ addEventListener("keydown", e => {
   else if (k === "u") togglePower();
   else if (k === "e") toggleErase();
   else if (k === "f") openFurnMenu();
-  else if (e.key === "Escape" && !$("furnFly").hidden) closeFurnMenu();
+  else if (e.key === "Escape" && !$("furnFly").hidden) { if ($("furnFilter").value) { $("furnFilter").value = ""; renderFurnMenu(); $("furnFilter").focus(); } else closeFurnMenu(); }   // a filter clears first
   else if (KIND_KEYS[k]) setKind(KIND_KEYS[k]);
 });
 addEventListener("resize", () => { resizeCanvas(); placePanel(); requestRender(); });

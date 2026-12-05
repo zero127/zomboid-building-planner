@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 (5 December 2026): Polish and fixes
+
+- Industrial oven is now two stacked deck (pizza-style) ovens on legs, with a door, window and bar handle each, and no burners
+- Chest freezer has its own white look with a lid seam and handle, instead of drawing like a counter. Old plans that hung one as a wall cabinet now show a cupboard there
+- The side panel and the furnishing menu stay in step: clicking a piece or folding a group in either shows in the other, and the menu stays open while you use the panel
+- Putting something on a linked surface no longer splits it: a TV on one end of a 2×1 table (or a crate on a counter run) leaves the table or run in one piece
+- Filter box at the top of the furnishing menu (F): type to narrow the list by name, label or group, Enter picks the first match, Esc clears it (even if the box has lost focus) before a second Esc closes the menu
+- The furnishing menu moves to stay on screen whenever its size or the window changes, or the build palette is dragged
+- Wood shelf is now a Wood bookshelf, drawn with rows of books; links any length along a wall and is also listed in Common
+- Save (floppy) and Download a copy (arrow) buttons at the top of the side panel, beside a Settings gear
+
 ## 1.1.0 (5 December 2026): UI/UX improvements and more buildables
 
 - Room edge (N): an invisible wall that splits open-plan floors into rooms

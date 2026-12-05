@@ -12,7 +12,7 @@ What's new: see the [changelog](CHANGELOG.md).
 
 1. Pick what to build from the floating build palette on the left, or press its key (shown in each button's corner):
    **1** Floor, **2** Wall, **3** Door, **4** Window, **5** Half wall, **6** Fence, **7** Gate, **8** Stairs, **9** Room edge, **F** Furnishings.
-   **F** opens a menu beside the build palette with every furnishing, grouped by room (Bedroom, Bathroom, Kitchen, Dining, Common, Laundry, Storage, Garage, Outdoor, Vanilla utilities, Custom buildings). Click a group name to fold it away, or use **Collapse all** / **Expand all** at the top (also in the side panel). Pick a piece and the menu closes. Esc or a click elsewhere also closes it.
+   **F** opens a menu beside the build palette with every furnishing, grouped by room (Bedroom, Bathroom, Kitchen, Dining, Common, Laundry, Storage, Garage, Outdoor, Vanilla utilities, Custom buildings). Click a group name to fold it away, or use **Collapse all** / **Expand all** at the top (also in the side panel). Type in the filter box at the top to narrow the list by name, label or group; Enter picks the first match and Esc clears the filter. Pick a piece and the menu closes. Esc or a click elsewhere also closes it.
 2. Pick a material or piece in the palette on the right. Press **P** to show or hide the palette.
 3. Left-click or left-drag on the map to place it.
 
@@ -92,7 +92,7 @@ Your browser may ask to allow several downloads at once.
 
 ### Saving
 
-- **Save** (Ctrl+S), **Save as…** (Ctrl+Shift+S) and **Open…** (Ctrl+O) use plain JSON files that you keep.
+- **Save** (Ctrl+S), **Save as…** (Ctrl+Shift+S) and **Open…** (Ctrl+O) use plain JSON files that you keep. The floppy and down-arrow buttons at the top of the side panel are Save and Save as… (download a copy); the gear beside them opens Settings.
 - Your current plan is also remembered by your browser between visits.
 
 ---
