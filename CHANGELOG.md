@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+## 1.3.0 (6 December 2026): Office pieces, wall paint and a guided tour
+
+- New pieces: mini fridge, old PC (a CRT on a flat 90s case), ham radio, desk lamp, three 2×1 desks (double pedestal, drawers left, drawers right), filing cabinet, office chair, folding chair, 2×1 bench, wall lockers whose slanted top runs unbroken along a row, and male and female mannequins. New Office and Lighting groups
+- Desks are surfaces: PCs, radios and lamps stack on them, up to three high per tile
+- The palette keeps its styles and colours pinned at the top. For furnishings it shows only the piece you picked and its options; press F for the full list
+- Catalog: with furnishings picked, the magazine button beside the cube pins the furnishing menu open, so it stays up while you place pieces
+- Save reminder: after the minutes you set (10 by default) with unsaved changes, a disc pops up over the map, yellow at first and red at twice the time. Click it to save. Set it or turn it off in Options › Interface
+- Lights: wall neon lights (1×1, 1×2, 1×3) and ceiling neon lights (1×2, 1×3). They hang in the top slot, so furniture still fits under them, and one click hangs the whole light, across the way R faces
+- Garage doors, 4 and 5 wide, metal and pre-framed, in the door picker
+- Wood pallet, behind a new Mods option: pallets stack on each other and things stack on them
+- Wall paint (key 0): paint either side of a wall, window or door; the painted face turns to plaster in your colour. Fill (G) paints every wall facing into a room
+- Custom pieces can borrow any built-in model with "Looks like", and have their own height
+- A start screen when there's no plan yet: start from scratch at any size, open a plan, or close it and build
+- A short guided tour on first visit that walks through the tools one at a time. Skip it, tick it as seen, or take it again from Options › Interface
+- Loading tips while the page starts and while a big plan opens
+
 ## 1.2.2 (5 December 2026): Empty doorways and other planners
 
 - New door type, No door (the dashed outline in the door picker): an empty doorway, an opening in the wall with no door in it, joined to its wall like the other doors. Blueprints show its jambs with no swing

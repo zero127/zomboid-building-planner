@@ -159,6 +159,15 @@
   #toast { position:fixed; top:56px; left:50%; transform:translateX(-50%); z-index:30; padding:6px 14px; border-radius:8px; background:#101214; border:1px solid #4a4f54;
     color:var(--ink); font-size:12px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #toast.show { opacity:1; }
+  #saveNag { position:fixed; bottom:44px; left:50%; transform:translateX(-50%); z-index:29; display:flex; align-items:center; gap:2px; padding:3px 4px 3px 6px;
+    border-radius:999px; background:#101214; border:1px solid #4a4f54; box-shadow:0 4px 14px rgba(0,0,0,.5); font-size:12px; }
+  #saveNag button { background:none; border:0; color:var(--ink); display:flex; align-items:center; gap:8px; padding:3px 8px; border-radius:999px; }
+  #saveNag button:hover { background:#24282c; }
+  #saveNag svg { color:#e8c24a; filter:drop-shadow(0 0 4px #e8c24a); animation:navGlow 1.6s ease-in-out infinite alternate; }
+  #saveNag.late svg { color:#e0564a; filter:drop-shadow(0 0 5px #e0564a); }
+  #saveNag.late { border-color:#7a3a33; }
+  #saveNagX { font-size:15px; color:var(--muted) !important; padding:2px 7px !important; }
+  @keyframes navGlow { from { opacity:.7; } to { opacity:1; } }
   canvas { display:block; }
   #palette { position:fixed; right:0; top:0; bottom:0; width:240px; box-shadow:-4px 0 14px rgba(0,0,0,.35); background:var(--panel); border-left:1px solid #000;
     overflow-y:auto; padding:10px; z-index:1; font-size:13px; transition:transform .25s ease, visibility 0s; }
@@ -169,6 +178,11 @@
   #palette h4 { margin:14px 0 6px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
   #palGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding-left:6px; }
   #palette { overflow-x:hidden; }
+  .pinbox { grid-column:1 / -1; position:sticky; top:-10px; z-index:2; display:grid; grid-template-columns:minmax(0,1fr); gap:6px;
+    background:var(--panel); margin:0 0 0 -6px; padding:6px 0 8px 6px; border-bottom:1px solid #000; box-shadow:0 6px 8px -6px rgba(0,0,0,.5); }
+  .pinbox:not(:has(> *)) { display:none; }
+  .pinbox .pinlbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .pinbox .styles { margin-bottom:0 !important; }
   /* Pill rows: a rounded bar with its icon circle standing a little proud of the left end. */
   .swatch { min-width:0; overflow-wrap:anywhere; padding-right:40px !important; }
   .swatch { display:flex; align-items:center; gap:8px; min-height:26px; padding:2px 8px 2px 0; text-align:left; font-size:12px; position:relative; border-radius:999px; overflow:visible; }
@@ -204,9 +218,65 @@
   #rzAnchor circle:hover { stroke:var(--accent); }
   #rzAnchor circle.on { fill:var(--accent); stroke:#fff; }
   #rzInfo .grow { color:#7fc47a; } #rzInfo .crop { color:#e07a70; }
+  /* ---- 1.3: loading screen, start screen, guided tour ---- */
+  #loading { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#16181a; transition:opacity .35s ease; }
+  #loading.gone { opacity:0; pointer-events:none; }
+  #loading .lt { color:var(--accent); font-size:22px; font-weight:700; letter-spacing:.02em; }
+  #loading .lbar { width:220px; height:4px; border-radius:2px; background:#2b2e31; overflow:hidden; }
+  #loading .lbar i { display:block; width:40%; height:100%; background:var(--accent); border-radius:2px; animation:zpload 1.1s ease-in-out infinite; }
+  @keyframes zpload { 0% { transform:translateX(-100%); } 100% { transform:translateX(250%); } }
+  #loading .ltip, .stip { max-width:min(460px, 86vw); text-align:center; color:var(--ink); font-size:13px; line-height:1.5; opacity:.9; }
+  #loading .ltip b, .stip b { color:var(--accent); }
+  .modal .mcard.start { width:min(420px, calc(100vw - 30px)); padding:14px 18px 16px; }
+  .start .sbig { width:100%; padding:9px 12px; font-size:14px; font-weight:600; text-align:left; display:flex; align-items:center; gap:10px; }
+  .start .sbig small { display:block; font-weight:400; font-size:11px; color:var(--muted); }
+  .start .srow2 { display:flex; gap:6px; align-items:center; margin:6px 0 12px 2px; font-size:12px; }
+  .start .sgrid { display:grid; gap:8px; margin-top:10px; }
+  .start .sfoot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #3a3f44; }
+  .start .stip { text-align:left; font-size:11.5px; color:var(--muted); margin-top:10px; }
+  button.dangerous { border-color:#8a3a33; color:#f0c8c0; }
+  button.dangerous:hover { border-color:#e07060; }
+  #tour { position:fixed; inset:0; z-index:70; pointer-events:none; }
+  #tour .tb { position:fixed; background:rgba(8,9,10,.62); pointer-events:auto; transition:all .25s ease; }
+  #tour.pass .tb { pointer-events:none; background:rgba(8,9,10,.38); }
+  #tour .tring { position:fixed; border:2px solid var(--accent); border-radius:10px; box-shadow:0 0 0 3px rgba(201,164,92,.25), 0 0 22px rgba(201,164,92,.35); pointer-events:none; transition:all .25s ease; }
+  #tourCard { position:fixed; z-index:71; width:min(330px, calc(100vw - 24px)); padding:12px 14px 12px; background:var(--panel); border:1px solid var(--accent); border-radius:12px;
+    box-shadow:0 12px 40px rgba(0,0,0,.6); pointer-events:auto; transition:left .25s ease, top .25s ease; }
+  #tourCard h4 { margin:0 0 6px; color:var(--accent); font-size:14px; }
+  #tourCard p { margin:0 0 8px; font-size:12.5px; line-height:1.5; }
+  #tourCard p kbd { font:inherit; font-weight:700; color:#fff; background:#3a3f44; border-radius:4px; padding:0 4px; }
+  #tourCard .tdo { color:#9fd49f; }
+  #tourCard .tnav { display:flex; align-items:center; gap:6px; }
+  #tourCard .tnav .sp { flex:1; }
+  #tourCard .tstep { font-size:11px; color:var(--muted); }
+  #tourCard .tseen { display:flex; gap:6px; align-items:center; font-size:11px; color:var(--muted); margin-top:8px; cursor:pointer; }
+  @media (prefers-reduced-motion: reduce) { #tour .tb, #tour .tring, #tourCard, #loading { transition:none !important; } #loading .lbar i { animation:none; } }
 </style>
 </head>
 <body>
+<div id="loading" role="status" aria-live="polite"><div class="lt">Zomboid Building Planner</div><div class="lbar"><i></i></div><div class="ltip" id="loadTip"></div></div>
+<script>
+// Loading tips (Dan, 1.3): shown while the page starts, while a big plan opens, and on the start screen.
+window.ZP_TIPS = [
+  "Middle-click any piece to pick it up: tool, material, direction and all.",
+  "Hold <b>Shift</b> to drop every wall low, or <b>Ctrl</b> to flatten the furniture.",
+  "Right-click a room to give it a name. The label sits on the tile you clicked.",
+  "<b>R</b> turns walls and furniture; <b>Shift+R</b> turns furniture the other way.",
+  "<b>E</b> flips between building and erasing. Pick a kind while erasing to erase only that.",
+  "Fill (<b>G</b>) floors a whole room at once. With wall paint it paints every wall in the room.",
+  "Hold <b>Alt</b> to see the floors above and below as ghosts.",
+  "<b>Ctrl/Shift + wheel</b> changes floor. <b>PageUp/PageDown</b> works too.",
+  "Pieces with ⤢ link up with their neighbours: tables, counters, wall lockers.",
+  "Table-top items (PCs, radios, lamps) stack on tables, desks and crates, up to three high.",
+  "✎ edits any piece. Clone it to make your own, with any built-in model as its look.",
+  "Plans are files you keep. Save often; the browser only remembers your last plan.",
+  "Room edge (<b>9</b>) splits an open space into rooms without building a wall.",
+  "Blueprints (top right) give you a black and white plan of every floor.",
+  "Stairs block the three tiles they climb over; the landing is the first free tile above.",
+  "The <b>(i)</b> button in the corner lists every control and key.",
+];
+document.getElementById("loadTip").innerHTML = "<b>Tip:</b> " + ZP_TIPS[Math.floor(Math.random() * ZP_TIPS.length)];
+</script>
 <div id="dock" role="toolbar" aria-label="Build palette">
   <div id="dockGrip" title="Drag to move. Double-click to put it back."></div>
   <div id="dockScale"><button id="dockSmaller" title="Make the palette smaller" aria-label="Make the palette smaller">−</button><button id="dockBigger" title="Make the palette bigger" aria-label="Make the palette bigger">+</button></div>
@@ -214,7 +284,7 @@
     <button data-tool="brush" title="Brush (B)" aria-label="Brush"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><rect x="10.9" y="0.5" width="2.2" height="11" rx="1.1" fill="currentColor" fill-opacity=".75"/><rect x="10" y="11" width="4" height="3.2" rx=".6" fill="currentColor"/><path d="M10 14.4h4c.2 3.2-.6 6.3-2 9.1-1.4-2.8-2.2-5.9-2-9.1z" fill="currentColor" fill-opacity=".9"/></g></svg><span class="k">B</span></button>
     <button data-tool="line" title="Line (L)" aria-label="Line"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="19" x2="19" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="19" r="2.4" fill="currentColor"/><circle cx="19" cy="5" r="2.4" fill="currentColor"/></svg><span class="k">L</span></button>
     <button data-tool="rect" title="Rectangle (T)" aria-label="Rectangle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"/></svg><span class="k">T</span></button>
-    <button data-tool="fill" id="btnFill" title="Fill: floors the whole room under the pointer (G)" aria-label="Fill"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-25 11 13)"><path d="M5 9h12l-1.6 11.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z" fill="currentColor" fill-opacity=".7"/><ellipse cx="11" cy="9" rx="6" ry="1.8" fill="currentColor"/><path d="M6.5 8.8a4.5 4.5 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.4"/></g><path d="M19.5 11.5c1.6 2.6 2.1 3.7 2.1 4.6a2.1 2.1 0 0 1-4.2 0c0-.9.5-2 2.1-4.6z" fill="#c9a45c"/></svg><span class="k">G</span></button>
+    <button data-tool="fill" id="btnFill" title="Fill: floors the whole room under the pointer, or paints every wall in it with Wall paint (G)" aria-label="Fill"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-25 11 13)"><path d="M5 9h12l-1.6 11.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z" fill="currentColor" fill-opacity=".7"/><ellipse cx="11" cy="9" rx="6" ry="1.8" fill="currentColor"/><path d="M6.5 8.8a4.5 4.5 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.4"/></g><path d="M19.5 11.5c1.6 2.6 2.1 3.7 2.1 4.6a2.1 2.1 0 0 1-4.2 0c0-.9.5-2 2.1-4.6z" fill="#c9a45c"/></svg><span class="k">G</span></button>
     <button id="btnClear" class="danger" title="Clear level: removes everything on this floor (undo brings it back)" aria-label="Clear level"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="9" width="4.4" height="12" rx="1.2" fill="#b8473c"/><rect x="9.8" y="9" width="4.4" height="12" rx="1.2" fill="#c9554a"/><rect x="14.6" y="9" width="4.4" height="12" rx="1.2" fill="#b8473c"/><rect x="4.5" y="13" width="15" height="2.4" fill="currentColor" fill-opacity=".8"/><path d="M12 9c0-3 2-4.5 4-5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M17.5 1.5l.6 1.6 1.6-.3-1 1.3 1 1.3-1.6-.3-.6 1.6-.6-1.6-1.6.3 1-1.3-1-1.3 1.6.3z" fill="#e8b84a"/></svg></button>
   </div>
   <div class="dgroup" title="E switches between building and erasing">
@@ -231,7 +301,9 @@
     <button data-kind="gate" title="Gate (7)" aria-label="Gate"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4.2" y1="14.6" x2="13.8" y2="19.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="4.2" y1="6.6" x2="13.8" y2="11.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="4.2" y1="14.6" x2="4.2" y2="6.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="6.1" y1="15.6" x2="6.1" y2="7.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="8.0" y1="16.5" x2="8.0" y2="8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="10.0" y1="17.5" x2="10.0" y2="9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="11.9" y1="18.4" x2="11.9" y2="10.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="13.8" y1="19.4" x2="13.8" y2="11.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span class="k">7</span></button>
     <button data-kind="stairs" title="Stairs (8)" aria-label="Stairs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V16h4.5v-4H12V8h4.5V4H21v16z" fill="currentColor" fill-opacity=".75"/></svg><span class="k">8</span></button>
     <button data-kind="boundary" title="Room edge: an invisible wall that splits one open space into rooms (9)" aria-label="Room edge: an invisible wall that splits one open space into rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="12" y1="5.5" x2="12" y2="18.5" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2"/></svg><span class="k">9</span></button>
+    <button data-kind="paint" title="Wall paint (0): paint one face of a wall. Painted faces turn to plaster in your colour. G fills a whole room." aria-label="Wall paint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="14" height="6.5" rx="1.5" fill="currentColor" fill-opacity=".85"/><path d="M18 6h2.2v5.2H11v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><rect x="9.4" y="14" width="3.2" height="7.5" rx="1" fill="currentColor" fill-opacity=".6"/></svg><span class="k">0</span></button>
     <button data-kind="furn" title="Furnishings (F): opens the furnishing menu" aria-label="Furnishing"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 20,8 12,12 4,8" fill="currentColor" fill-opacity=".9"/><polygon points="4,8 12,12 12,20 4,16" fill="currentColor" fill-opacity=".55"/><polygon points="12,12 20,8 20,16 12,20" fill="currentColor" fill-opacity=".3"/></svg><span class="k">F</span></button>
+    <button id="btnCatalog" hidden title="Catalog: keep the furnishing menu pinned open beside the dock. Click again to put it away." aria-label="Catalog" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h11.5l2.5 2v15H5z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 7h8M8 10h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="8" y="12.5" width="4" height="4.5" rx=".6" fill="currentColor" fill-opacity=".7"/><path d="M13.5 13.5h2.5M13.5 16h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   </div>
   <div class="dgroup">
     <button id="btnOrient" title="Direction (R)" aria-label="Direction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 9A7 7 0 1 0 19 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.5 4v5.5H14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="k">R</span><span id="orientGlyph"></span></button>
@@ -284,11 +356,31 @@
   <div id="tally" hidden></div>
 </div>
 <div id="tipsWrap" data-mode="off"><div id="tipsRow"><button id="tipsBtn" aria-controls="tipsBox" data-tip="Tips and controls. Click to cycle: info line, all controls, hidden. Drag to move; double-click to put it back.">i</button><div id="tipsBar"><div id="hud"></div><b id="tipsHint">(click for control hints)</b></div></div>
-  <div id="tipsBox"><div class="tcols"><div class="tcol"><div class="tgrp"><div class="tg">Mouse</div><div><kbd>Left click / drag</kbd> · place</div><div><kbd>Right or middle drag</kbd> · pan</div><div><kbd>Wheel</kbd> · zoom</div><div><kbd>Middle click</kbd> · pick up the piece under the pointer</div><div><kbd>Right click</kbd> · name a room</div><div><kbd>Ctrl/Shift + wheel</kbd> · up or down a floor</div></div><div class="tgrp"><div class="tg">Tools</div><div><kbd>B</kbd> · brush</div><div><kbd>L</kbd> · line</div><div><kbd>T</kbd> · rectangle</div><div><kbd>G</kbd> · fill a room with floor</div><div><kbd>E</kbd> · switch build / erase</div></div></div><div class="tcol"><div class="tgrp"><div class="tg">Pieces</div><div><kbd>1</kbd> · floor</div><div><kbd>2</kbd> · wall</div><div><kbd>3</kbd> · door</div><div><kbd>4</kbd> · window</div><div><kbd>5</kbd> · half wall</div><div><kbd>6</kbd> · fence</div><div><kbd>7</kbd> · gate</div><div><kbd>8</kbd> · stairs</div><div><kbd>9</kbd> · room edge</div><div><kbd>F</kbd> · furnishings menu</div></div><div class="tgrp"><div class="tg">Turning</div><div><kbd>R</kbd> · turn (Shift+R turns back)</div></div></div><div class="tcol"><div class="tgrp"><div class="tg">View</div><div><kbd>Hold Shift</kbd> · lower every wall</div><div><kbd>Hold Ctrl</kbd> · flatten furnishings</div><div><kbd>Hold Alt</kbd> · see the other floors</div><div><kbd>PgUp / PgDn</kbd> · change floor</div><div><kbd>Arrow keys</kbd> · pan</div><div><kbd>P</kbd> · show or hide the palette</div><div><kbd>U</kbd> · generator ranges</div></div><div class="tgrp"><div class="tg">File</div><div><kbd>Ctrl+S</kbd> · save</div><div><kbd>Ctrl+Shift+S</kbd> · save a copy</div><div><kbd>Ctrl+O</kbd> · load</div><div><kbd>Ctrl+Z / Ctrl+Y</kbd> · undo / redo</div></div></div></div></div></div>
+  <div id="tipsBox"><div class="tcols"><div class="tcol"><div class="tgrp"><div class="tg">Mouse</div><div><kbd>Left click / drag</kbd> · place</div><div><kbd>Right or middle drag</kbd> · pan</div><div><kbd>Wheel</kbd> · zoom</div><div><kbd>Middle click</kbd> · pick up the piece under the pointer</div><div><kbd>Right click</kbd> · name a room</div><div><kbd>Ctrl/Shift + wheel</kbd> · up or down a floor</div></div><div class="tgrp"><div class="tg">Tools</div><div><kbd>B</kbd> · brush</div><div><kbd>L</kbd> · line</div><div><kbd>T</kbd> · rectangle</div><div><kbd>G</kbd> · fill a room with floor or paint</div><div><kbd>E</kbd> · switch build / erase</div></div></div><div class="tcol"><div class="tgrp"><div class="tg">Pieces</div><div><kbd>1</kbd> · floor</div><div><kbd>2</kbd> · wall</div><div><kbd>3</kbd> · door</div><div><kbd>4</kbd> · window</div><div><kbd>5</kbd> · half wall</div><div><kbd>6</kbd> · fence</div><div><kbd>7</kbd> · gate</div><div><kbd>8</kbd> · stairs</div><div><kbd>9</kbd> · room edge</div><div><kbd>0</kbd> · wall paint</div><div><kbd>F</kbd> · furnishings menu</div></div><div class="tgrp"><div class="tg">Turning</div><div><kbd>R</kbd> · turn (Shift+R turns back)</div></div></div><div class="tcol"><div class="tgrp"><div class="tg">View</div><div><kbd>Hold Shift</kbd> · lower every wall</div><div><kbd>Hold Ctrl</kbd> · flatten furnishings</div><div><kbd>Hold Alt</kbd> · see the other floors</div><div><kbd>PgUp / PgDn</kbd> · change floor</div><div><kbd>Arrow keys</kbd> · pan</div><div><kbd>P</kbd> · show or hide the palette</div><div><kbd>U</kbd> · generator ranges</div></div><div class="tgrp"><div class="tg">File</div><div><kbd>Ctrl+S</kbd> · save</div><div><kbd>Ctrl+Shift+S</kbd> · save a copy</div><div><kbd>Ctrl+O</kbd> · load</div><div><kbd>Ctrl+Z / Ctrl+Y</kbd> · undo / redo</div></div></div></div></div></div>
 <div id="footer"><span>Unofficial fan tool. Not made, endorsed or sponsored by The Indie Stone. Project Zomboid belongs to The Indie Stone.</span></div>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="saveNag" role="status" aria-live="polite" hidden><button type="button" id="saveNagGo" title="Save now (Ctrl+S)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 3h13l3 3v15H4z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.5 3v5.5h8V3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="13" width="10" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span id="saveNagTxt"></span></button><button type="button" id="saveNagX" title="Not now" aria-label="Not now">×</button></div>
 <div id="titleCard" class="gone" hidden><div class="tc-title"></div><div class="tc-sub"></div></div>
+<div id="startModal" class="modal" hidden>
+  <div class="mcard start" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="mhead"><b id="startTitle">Zomboid Building Planner</b><button id="startX" title="Close (Esc): just let me build" aria-label="Close">×</button></div>
+    <div class="muted">Plan a base before you build it in game.</div>
+    <div class="sgrid">
+      <button class="sbig on" id="startNew"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,4 22,9 12,14 2,9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 6.5l10 5M17 6.5l-10 5" stroke="currentColor" stroke-width="1" opacity=".6"/><path d="M18 15v6M15 18h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Start from scratch<small>An empty map of the size below</small></span></button>
+      <div class="srow2">Map size X <input id="startW" type="number" min="1" max="200" value="20"> × Z <input id="startD" type="number" min="1" max="200" value="20"> <span class="muted">tiles</span></div>
+      <button class="sbig" id="startOpen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6.5h6l2 2h10v10.5H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 11h18" stroke="currentColor" stroke-width="1.5"/></svg><span>Open a plan…<small>A .json plan you saved before</small></span></button>
+    </div>
+    <div class="stip" id="startTip"></div>
+    <div class="sfoot"><button id="startTour" data-tip="A short walk through the tools, one at a time.">Take the tour</button></div>
+  </div>
+</div>
+<div id="tour" hidden><div class="tb"></div><div class="tb"></div><div class="tb"></div><div class="tb"></div><div class="tring"></div></div>
+<div id="tourCard" hidden role="dialog" aria-live="polite" aria-labelledby="tourHead">
+  <h4 id="tourHead"></h4><p id="tourText"></p>
+  <div class="tnav"><button id="tourSkip">Skip tour</button><span class="sp"></span><span class="tstep" id="tourStep"></span><button id="tourBack">Back</button><button id="tourNext" class="on">Next</button></div>
+  <label class="tseen"><input type="checkbox" id="tourSeen"> I've seen the tour (don't show it at start)</label>
+</div>
 <div id="cfModal" class="modal" hidden>
   <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
   <form id="customForm">
@@ -306,7 +398,8 @@
     <label class="row cf-furn" title="Half a tile deep, pushed against the nearest wall (shelves, lockers)."><input id="cfHalf" type="checkbox"> Half block, against wall</label>
     <label class="row cf-furn" title="Other furnishings can be stacked on top (up to 3 high per tile)."><input id="cfSurface" type="checkbox"> Surface (things stack on it)</label>
     <label class="row cf-furn" title="3/4 deep against the wall, always joins, makes corners, and goes up as a wall cabinet when placed on top of something."><input id="cfCounter" type="checkbox"> Counter</label>
-    <label class="row cf-furn">Look <select id="cfShape"></select></label>
+    <label class="row cf-furn" title="Borrow the model of any built-in piece as a stand-in look. Your colour, size and height still apply.">Looks like <select id="cfShape" style="flex:1;min-width:0"></select></label>
+    <label class="row cf-furn" title="How tall it stands, in the game's units: a wall is 2.5, a counter about 0.83, a table 0.85.">Height <input id="cfH" type="number" min="0.05" max="3" step="0.05" value="0.9" style="width:60px"> <span class="muted">wall = 2.5</span></label>
     <label class="row cf-furn">Group <select id="cfGroup"></select></label>
     <label class="row cf-furn" title="Also list this piece under these groups, separated by commas, e.g. Storage, Kitchen">Also in <input id="cfTags" type="text" autocomplete="off" placeholder="e.g. Storage"></label>
     <label class="row cf-mat"><input id="cfFloor" type="checkbox" checked> Floor tiles</label>
@@ -342,9 +435,16 @@
           <label class="srow" data-tip="On: counters join into a corner where two runs meet in an L, facing at 90 degrees to each other. Off: choose between the corner cabinet (Counter (corner)) and the regular counter by hand, and turn them with R."><input id="chkAutoCorner" type="checkbox" checked> Auto counter corners</label>
         </section>
         <section data-tab="Interface">
+          <h4>Tour</h4>
+          <div class="srow"><button id="btnTour" data-tip="A short walk through the tools, one at a time. Anything you build during it is cleared at the end.">Take the tour</button>
+            <label class="srow" data-tip="Ticked: the tour doesn't start by itself when the page opens. Skip or finish the tour to tick it."><input id="chkTourSeen" type="checkbox"> Seen it</label>
+            <button id="btnStartScreen" data-tip="Shows the start screen: a new empty map, or open a plan.">Start screen</button></div>
           <h4>On screen</h4>
           <label class="srow" data-tip="The (i) button in the bottom left corner. Click it to cycle: the info line, every control and key, then hidden. Off hides the button too."><input id="chkTips" type="checkbox" data-pref checked> Tips and controls (i)</label>
           <label class="srow" data-tip="Allow the current floor to slide into place when you change floors. Its fancy!"><input id="chkSlide" type="checkbox" data-pref checked> Floor change animation</label>
+          <h4>Saving</h4>
+          <div class="srow" data-tip="A small reminder pops up over the map when the plan has changes you haven't saved to a file. The disc glows yellow at the time you set and red once it's been twice that long. Click it to save."><label><input id="chkSaveNag" type="checkbox" data-pref checked> Remind me to save every</label>
+            <input id="inSaveMins" type="number" data-pref min="1" max="240" value="10" style="width:52px"> minutes</div>
           <h4>Text</h4>
           <div class="srow" data-tip="The font for the menus and panels. Pick one, or choose Other and type the name of any font on your computer.">Font
             <select id="selFont" data-pref><option value="">Default</option><option>Segoe UI</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Georgia</option><option>Courier New</option><option>Consolas</option><option value="*">Other…</option></select>
@@ -358,6 +458,7 @@
           <label class="srow" data-tip="A heavy steel security door needs a mod. On: Security shows with the door styles."><input id="chkModSecurity" type="checkbox" data-pref> Security door</label>
           <label class="srow" data-tip="Glass walls need a mod. On: the Glass material shows in the wall palette."><input id="chkModGlass" type="checkbox" data-pref checked> Glass walls</label>
           <label class="srow" data-tip="Vanilla basements come pre-made with the map. Digging your own needs a mod. On: you can build floors below ground."><input id="chkModBasement" type="checkbox" data-pref checked> Dig your own basements</label>
+          <label class="srow" data-tip="Wood pallets come from a mod. On: the Wood pallet shows under Storage. Pallets stack on each other, and other things stack on them."><input id="chkModPallet" type="checkbox" data-pref> Wood pallets</label>
         </section>
         <section data-tab="Sandbox">
           <h4>Generators</h4>
@@ -553,7 +654,7 @@ DEFAULT_FURNISHINGS.splice(DEFAULT_FURNISHINGS.findIndex(f => f.id === "counter"
 for (const f of DEFAULT_FURNISHINGS) if (f.id === "table" || f.id === "counter") f.surface = true;
 // Looks (Dan's list). `shape` picks how a piece is drawn; anything without one is a labelled box.
 // Tables are rectangles that link up to 4×1. Colours and the exact proportions are my guesses.
-const SHAPES = ["plant", "toilet", "ladder", "advforge", "simpleforge", "advfurnace", "charcoalpit", "domekiln", "hutch", "dryrack", "advkiln", "potterybench", "potterywheel", "grindstone", "burnbarrel", "primfurnace", "amphora", "churn", "spinwheel", "primkiln", "deckoven", "chestfreezer", "composter", "trashcan", "raincol", "dumpster", "wallshelf", "woodcrate", "metalcrate", "metalcab", "toolchest", "clothesrack", "locker", "shelving", "tvopen", "endtable", "armoire", "pedestal", "generator", "barrel", "farmplot", "treebox", "flowerbox", "tvstand", "crt", "bookcase", "toploader", "frontloader", "bed", "bath", "bathshower", "shower", "showerhead", "box", "table", "roundtable", "tv", "stove", "fridge", "fridgeind", "couch", "chair", "icefreezer"];
+const SHAPES = ["minifridge", "pc", "pallet", "mannequin", "desk", "hamradio", "filecab", "officechair", "foldchair", "bench", "walllocker", "neonwall", "neonceil", "desklamp", "plant", "toilet", "ladder", "advforge", "simpleforge", "advfurnace", "charcoalpit", "domekiln", "hutch", "dryrack", "advkiln", "potterybench", "potterywheel", "grindstone", "burnbarrel", "primfurnace", "amphora", "churn", "spinwheel", "primkiln", "deckoven", "chestfreezer", "composter", "trashcan", "raincol", "dumpster", "wallshelf", "woodcrate", "metalcrate", "metalcab", "toolchest", "clothesrack", "locker", "shelving", "tvopen", "endtable", "armoire", "pedestal", "generator", "barrel", "farmplot", "treebox", "flowerbox", "tvstand", "crt", "bookcase", "toploader", "frontloader", "bed", "bath", "bathshower", "shower", "showerhead", "box", "table", "roundtable", "tv", "stove", "fridge", "fridgeind", "couch", "chair", "icefreezer"];
 const setF = (id, props) => Object.assign(DEFAULT_FURNISHINGS.find(f => f.id === id), props);
 setF("table", { shape: "table", cx: 1, cz: 4, h: 0.85, group: "Dining" });
 setF("couch", { shape: "couch", cx: 1, cz: 3, h: 1.0, group: "Common" });
@@ -659,7 +760,7 @@ DEFAULT_FURNISHINGS.push(
 );
 // Keep each group together, in this order, so the palette headers come out right.
 // Groups go by room (Dan). Older group names from earlier versions map onto rooms.
-const GROUP_ORDER = ["Bedroom", "Bathroom", "Kitchen", "Dining", "Common", "Decorations", "Laundry", "Storage", "Garage", "Outdoor", FARM, SMITH, POT, CRAFT, UTIL, CUSTOM_GROUP];
+const GROUP_ORDER = ["Bedroom", "Bathroom", "Kitchen", "Dining", "Common", "Office", "Decorations", "Lighting", "Laundry", "Storage", "Garage", "Outdoor", FARM, SMITH, POT, CRAFT, UTIL, CUSTOM_GROUP];
 const GROUP_ALIAS = { General: "Common", Seating: "Common", "Living room": "Common", Tables: "Dining", "Vanilla utilities": UTIL };
 const GROUPS = GROUP_ORDER;
 const groupOf = m => GROUP_ALIAS[m.group] || m.group || "Common";
@@ -687,7 +788,8 @@ let lootMode = false;                                // palette switch: crafted 
 let rainSel = { sq: false, metal: false };          // which rain collector the palette lists
 try { const r = JSON.parse(lsGet("zp-rain") || "null"); if (r) rainSel = { sq: !!r.sq, metal: !!r.metal }; } catch {}
 const rainShown = m => !m.rain || (m.rain.sq === rainSel.sq && m.rain.metal === rainSel.metal);
-const furnListed = () => [...allFurnishings()].filter(m => (!m.legacy || furnInUse(m.id)) && (!m.twin || !!m.loot === lootMode) && rainShown(m)).sort((a, b) => groupRank(a) - groupRank(b));
+const modOn = m => ({ pallet: "chkModPallet" }[m] ? !!document.getElementById({ pallet: "chkModPallet" }[m])?.checked : true);
+const furnListed = () => [...allFurnishings()].filter(m => (!m.legacy || furnInUse(m.id)) && (!m.mod || modOn(m.mod) || furnInUse(m.id) || sel.furn === m.id) && (!m.twin || !!m.loot === lootMode) && rainShown(m)).sort((a, b) => groupRank(a) - groupRank(b));
 // One row per group a piece is in, in group order; _g is the group that row sits under.
 const furnRows = () => furnListed().flatMap(m => tagsOf(m).map(g => ({ ...m, _g: g }))).sort((a, b) => rankOfG(a._g) - rankOfG(b._g));
 const LIMIT_MAX = 20;
@@ -747,6 +849,32 @@ DEFAULT_FURNISHINGS.push(mk("Curtains", "CURT", "#9c4f45", { curtain: true, h: 2
 // the two rail tips stick out of the floor at the top.
 for (const n of [1, 2, 3]) DEFAULT_FURNISHINGS.push(mk(n === 1 ? "Ladder" : `Ladder (${n} floors)`, "LADR", "#b4b9bd", { id: n === 1 ? "ladder" : "ladder-" + n, shape: "ladder", ladder: n, h: 2.5, group: "Common", tags: ["Common"] }));
 DEFAULT_FURNISHINGS.push(mk("Wooden shelf", "WSHL", "#7a5534", { shape: "bookcase", books: false, h: 1.8, group: "Storage", tags: ["Common"] }));   // the bookshelf without books (Dan, 1.2)
+// 1.3 list (Dan): office pieces, mannequins, a mini fridge, benches, wall lockers, lights and a modded pallet.
+// Heights and colours are my guesses from his descriptions. Desks are dark red, between brick and brown.
+const OFFICE = "Office", LIGHT = "Lighting", DESK_RED = "#74392b";
+DEFAULT_FURNISHINGS.push(
+  mk("Mini fridge", "MFRG", "#e9ebea", { shape: "minifridge", h: 0.85, surface: true, group: "Kitchen", tags: ["Bedroom", OFFICE] }),
+  mk("Old PC", "PC", "#d8cfb4", { shape: "pc", h: 0.72, group: OFFICE, tags: ["Common", "Bedroom"] }),   // table-top: a CRT monitor on a flat 90s case
+  mk("Ham radio", "HAM", "#3a3d40", { shape: "hamradio", h: 0.3, group: OFFICE, tags: ["Common"] }),       // table-top
+  mk("Desk lamp", "LAMP", "#e6dcc0", { shape: "desklamp", h: 0.55, group: LIGHT, tags: [OFFICE, "Bedroom"] }),   // table-top
+  mk("Desk (double pedestal)", "DESK", DESK_RED, { id: "desk", shape: "desk", desk: "full", h: 0.95, size: [2, 1], surface: true, group: OFFICE }),
+  mk("Desk (drawers left)", "DSKL", DESK_RED, { id: "desk-left", shape: "desk", desk: "left", h: 0.95, size: [2, 1], surface: true, group: OFFICE }),
+  mk("Desk (drawers right)", "DSKR", DESK_RED, { id: "desk-right", shape: "desk", desk: "right", h: 0.95, size: [2, 1], surface: true, group: OFFICE }),
+  mk("Filing cabinet", "FILE", "#8f979c", { shape: "filecab", h: 1.35, surface: true, group: OFFICE, tags: ["Storage"] }),
+  mk("Office chair", "OCHR", "#3b3f44", { shape: "officechair", h: 1.15, group: OFFICE, tags: ["Common"] }),
+  mk("Folding chair", "FCHR", "#8a8f86", { shape: "foldchair", h: 1.0, group: "Dining", tags: [OFFICE, "Outdoor"] }),
+  mk("Bench", "BNCH", "#8a6440", { shape: "bench", h: 0.45, size: [2, 1], group: "Common", tags: ["Outdoor", "Dining"] }),
+  // Wall lockers: the fat military locker, its slanted top running on unbroken along a row of any length.
+  mk("Wall lockers", "WLKR", "#5f7380", { shape: "walllocker", h: 2.3, cx: 1, cz: LIMIT_MAX, group: "Storage", tags: [OFFICE, "Garage"] }),
+  mk("Mannequin (male)", "MANM", "#e6d9c3", { id: "mannequin-male", shape: "mannequin", sex: "m", h: 1.9, rots: [0], group: "Common", tags: ["Bedroom"] }),
+  mk("Mannequin (female)", "MANF", "#e6d9c3", { id: "mannequin-female", shape: "mannequin", sex: "f", h: 1.85, rots: [0], group: "Common", tags: ["Bedroom"] }),
+  // Wood pallets need a mod (Options › Mods). They stack on each other and other things stack on them.
+  mk("Wood pallet (modded)", "PALT", "#b08a5a", { id: "wood-pallet", shape: "pallet", h: 0.18, surface: true, selfStack: true, mod: "pallet", group: "Storage", tags: ["Outdoor", "Garage"] }),
+);
+// Lights (Dan, 1.3). Neon tubes hang in the top slot like the cupboard, so furniture still fits under them.
+// span = tiles placed in one click, in a row across the way R faces; neighbours of the same light join up to that length.
+for (const n of [1, 2, 3]) DEFAULT_FURNISHINGS.push(mk(`Wall neon light (1×${n})`, "NEON", "#eef4f2", { id: "wall-neon-" + n, shape: "neonwall", wallUnit: true, span: n, cx: 1, cz: n, h: 2.5 / 3, group: LIGHT }));
+for (const n of [2, 3]) DEFAULT_FURNISHINGS.push(mk(`Ceiling neon light (1×${n})`, "CNEO", "#eef4f2", { id: "ceiling-neon-" + n, shape: "neonceil", wallUnit: true, ceiling: true, span: n, cx: 1, cz: n, h: 2.5 / 3, group: LIGHT }));
 // Per tile, per level, at most this many furnishings stacked on top of each other.
 const STACK_MAX = 3;
 const LABEL_MAX = 40;                                // room label length
@@ -773,19 +901,24 @@ function furnPlace(cur, id, x, z, lv = level) {
     return r === null ? undefined : makeFurn([id], { ...(r ? { rot: r } : {}) });
   }
   if (furnById(ids[0])?.ladder) return undefined;
-  if (cur?.anchor || isMulti(id)) return undefined;  // multi-tile pieces go through placeMulti
+  if (isMulti(id)) return undefined;                 // multi-tile pieces go through placeMulti
+  if (cur?.anchor && !isWallUnit(id)) {              // on a multi-tile surface (desks, 1.3): table-top items stack on its tiles
+    const top = ids[ids.length - 1], d = furnById(id);
+    if (furnById(top)?.surface && ids.length < STACK_MAX && !isCounter(id) && !isWallUnit(id) && !d?.fixture && (top !== id || d?.selfStack)) return makeFurn([...ids, id], furnMeta(cur));
+    return undefined;
+  }
   if (isFixture(id)) {                               // the sink: into the counter on this tile, or a new counter with it
     if (!ids.length) return makeFurn(["counter"], { ...newMeta(), cc: { ...ctrSel }, sink: true, ...upMeta(cur) });
     return ids.length === 1 && isCounter(ids[0]) && !cur.sink ? makeFurn(ids, { ...furnMeta(cur), sink: true }) : undefined;
   }
   if (cur?.sink && ids.length && !isCounter(id)) return undefined;   // nothing stands in a sink
   if (isWallUnit(id)) {                              // cupboards always go in the top slot, counter under them or not
-    if (stackHeight(cur) > 2 * SLOT_H() + 0.5) return undefined;   // not over anything that tall (fridge)
+    if (!furnById(id)?.ceiling && stackHeight(cur) > 2 * SLOT_H() + 0.5) return undefined;   // not over anything that tall (fridge); ceiling lights hang over anything
     const col = isCounter(id), m = { ...noUp(furnMeta(cur)), upper: id, ...(furnRot ? { urot: furnRot } : {}), ...(col ? { ucc: { ...ctrSel } } : {}) };
     if (cur?.upper === id && (cur.urot || 0) === furnRot && (!col || sameTrio(cur.ucc || CTR_DEF, ctrSel))) return undefined;
     return makeFurn(ids, m);
   }
-  if (cur?.upper && stackHeight(cur) + (furnById(id)?.h || 0.9) * UNIT_Y > 2 * SLOT_H() + 0.5) return undefined;   // no room under the cupboard
+  if (cur?.upper && stackHeight(cur) + (furnById(id)?.h || 0.9) * UNIT_Y > (furnById(cur.upper)?.ceiling ? WALL_H - 2 : 2 * SLOT_H() + 0.5)) return undefined;   // no room under the cupboard
   if (!ids.length) return makeFurn([id], { ...newMeta(), ...upMeta(cur) });
   if (isCounter(id)) return ids.length === 1 && (ids[0] !== id || (cur.rot || 0) !== furnRot || !sameTrio(cur.cc || CTR_DEF, ctrSel))
     ? makeFurn([id], { ...newMeta(), ...upMeta(cur), ...(cur.sink && isCounter(ids[0]) ? { sink: true } : {}) }) : undefined;   // counters stand on the floor only; a recoloured counter keeps its sink
@@ -906,6 +1039,14 @@ let furnRot = 0;                                     // settings for the next fu
 const furnCorner = () => !!furnById(sel.furn)?.cornerOf;   // the corner counter block places corner pieces
 const furnMeta = v => v ? { ...(v.rot ? { rot: v.rot } : {}), ...(v.corner ? { corner: true } : {}), ...(v.cc ? { cc: v.cc } : {}), ...(v.anchor ? { anchor: v.anchor } : {}), ...(v.sink ? { sink: true } : {}), ...(v.bc ? { bc: v.bc } : {}), ...upMeta(v) } : {};
 const isFixture = id => !!furnById(id)?.fixture;
+// Lights placed n tiles at a time (1.3): the row runs across the way R faces, from the clicked tile, kept on the map.
+const spanOf = id => furnById(id)?.span || 1;
+function spanTiles(x, z, id) {
+  const n = spanOf(id), along = furnRot % 2 ? [0, 1] : [1, 0], out = [];
+  const x0 = Math.max(0, Math.min(x, plan.w - (along[0] ? n : 1))), z0 = Math.max(0, Math.min(z, plan.d - (along[1] ? n : 1)));
+  for (let i = 0; i < n; i++) out.push([x0 + along[0] * i, z0 + along[1] * i]);
+  return out;
+}
 // ---- Recipes (groundwork for "materials required") ----
 // A furnishing's recipe is {item: qty} per piece. A material's recipe is per use:
 // {floor: {...}, wall: {...}, door: {...}, ...}. Item ids follow the palette rule (slug), so the
@@ -995,6 +1136,15 @@ const allMaterials = () => [...DEFAULT_MATERIALS.map(m => withOverride("mat", m)
 const allFurnishings = () => [...DEFAULT_FURNISHINGS.map(f => withOverride("furn", f)), ...plan.palette.furnishings];
 const matById = id => allMaterials().find(m => m.id === id);
 const furnById = id => allFurnishings().find(f => f.id === id);
+// Mesh (Dan, 1.3): a custom piece can borrow a built-in piece's model ("Looks like"). Only the drawing changes:
+// its own colour, size, height and rules stay. The look's variant settings come from the built-in piece.
+const MESH_KEYS = ["shape", "crt", "rack", "plant", "books", "rain", "desk", "sex"];
+function meshed(f) {
+  const b = f?.mesh && f.mesh !== f.id && DEFAULT_FURNISHINGS.find(d => d.id === f.mesh);
+  if (!b) return f;
+  const out = { ...f }; for (const k of MESH_KEYS) { delete out[k]; if (k in b) out[k] = b[k]; }
+  return out;
+}
 const key = (x, z) => x + "," + z;
 const unkey = k => k.split(",").map(Number);
 const ekey = (x, z, dir) => x + "," + z + "," + dir;
@@ -1021,22 +1171,29 @@ function getEdge(plan, x, z, dir, lv) { return getLevel(plan, lv)?.edges.get(eke
 // takes the new material. Removing either part removes the gate.
 const nextEdge = (x, z, dir) => dir === "x" ? [x + 1, z] : [x, z + 1];
 const prevEdge = (x, z, dir) => dir === "x" ? [x - 1, z] : [x, z - 1];
-function gateParts(plan, x, z, dir, lv) {           // [part0 key, part1 key] of the gate at this slot
-  const v = getLevel(plan, lv)?.edges.get(ekey(x, z, dir));
-  if (v?.kind !== "gate") return null;
-  const [ax, az] = v.part === 1 ? prevEdge(x, z, dir) : [x, z], [bx, bz] = nextEdge(ax, az, dir);
-  return [ekey(ax, az, dir), ekey(bx, bz, dir)];
+// Garage doors (Dan, 1.3) work the same way over 4 or 5 slots: door edges with style garage4 / garage5, parts 0..n-1.
+const edgeSpan = v => !v ? 1 : v.kind === "gate" ? 2 : v.kind === "door" && v.style === "garage4" ? 4 : v.kind === "door" && v.style === "garage5" ? 5 : 1;
+function gateParts(plan, x, z, dir, lv) {           // every slot's key of the gate or garage door at this slot, part 0 first
+  const v = getLevel(plan, lv)?.edges.get(ekey(x, z, dir)), n = edgeSpan(v);
+  if (n < 2) return null;
+  let [ax, az] = [x, z]; for (let i = 0; i < (v.part || 0); i++) [ax, az] = prevEdge(ax, az, dir);
+  const out = []; for (let i = 0; i < n; i++) { out.push(ekey(ax, az, dir)); [ax, az] = nextEdge(ax, az, dir); }
+  return out;
 }
 function setEdge(plan, x, z, dir, lv, value) {
   if (!edgeInBounds(plan, x, z, dir)) return;
   const parts = gateParts(plan, x, z, dir, lv);
-  if (value?.kind === "gate" && value.part === undefined) {
+  const n = edgeSpan(value);
+  if (n > 1 && value.part === undefined) {
     const L = getLevel(plan, lv, true);
-    if (parts) { for (const k of parts) if (L.edges.has(k)) { const o = { ...L.edges.get(k), mat: value.mat }; delete o.style; L.edges.set(k, { ...o, ...(value.style ? { style: value.style } : {}) }); } return; }
-    const [nx, nz] = nextEdge(x, z, dir);
-    if (!edgeInBounds(plan, nx, nz, dir) || edgeBlocked(plan, x, z, dir, lv) || edgeBlocked(plan, nx, nz, dir, lv)) return;
-    if (gateParts(plan, nx, nz, dir, lv)) return;
-    L.edges.set(ekey(x, z, dir), { ...value, part: 0 }); L.edges.set(ekey(nx, nz, dir), { ...value, part: 1 });
+    if (parts) {                                     // on one of the same size: it takes the new material and style
+      if (parts.length !== n) return;
+      for (const k of parts) if (L.edges.has(k)) { const o = { ...L.edges.get(k), mat: value.mat }; delete o.style; L.edges.set(k, { ...o, ...(value.style ? { style: value.style } : {}) }); }
+      return;
+    }
+    const slots = []; let [ax, az] = [x, z];
+    for (let i = 0; i < n; i++) { if (!edgeInBounds(plan, ax, az, dir) || edgeBlocked(plan, ax, az, dir, lv) || (i && gateParts(plan, ax, az, dir, lv))) return; slots.push([ax, az]); [ax, az] = nextEdge(ax, az, dir); }
+    slots.forEach(([a, b], i) => L.edges.set(ekey(a, b, dir), { ...value, part: i }));
     return;
   }
   if (!value && parts) { const L = getLevel(plan, lv); for (const k of parts) L.edges.delete(k); return; }
@@ -1191,7 +1348,7 @@ function deserialize(o) {
     const id = slug(f.id || f.name || ""); if (!id || taken.has(id)) continue; taken.add(id);
     plan.palette.furnishings.push({ id, name: String(f.name || id), label: String(f.label || id).slice(0, 4).toUpperCase(),
       color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#888888", cx: clampLimit(f.cx), cz: clampLimit(f.cz), half: !!f.half, surface: !!f.surface, ...(f.selfStack ? { selfStack: true } : {}), ...(f.counter ? { counter: true } : {}),
-      ...(SHAPES.includes(f.shape) && f.shape !== "box" ? { shape: f.shape } : {}), ...(cleanRecipe(f.recipe, false) ? { recipe: cleanRecipe(f.recipe, false) } : {}),
+      ...(SHAPES.includes(f.shape) && f.shape !== "box" ? { shape: f.shape } : {}), ...(typeof f.mesh === "string" && DEFAULT_FURNISHINGS.some(d => d.id === f.mesh) ? { mesh: f.mesh } : {}), ...(cleanRecipe(f.recipe, false) ? { recipe: cleanRecipe(f.recipe, false) } : {}),
       ...(Array.isArray(f.size) && f.size.length === 2 ? { size: f.size.map(n => Math.max(1, Math.min(10, n | 0))) } : {}),
       ...(f.h > 0 && f.h <= 3 ? { h: +f.h } : {}), ...(typeof f.group === "string" ? { group: f.group.slice(0, 30) } : {}),
       ...(Array.isArray(f.tags) ? { tags: f.tags.filter(t => typeof t === "string").map(t => t.slice(0, 30)).slice(0, 8) } : {}) });
@@ -1205,7 +1362,7 @@ function deserialize(o) {
     if (typeof o2.name === "string" && o2.name.trim()) ov.name = o2.name.trim();
     if (/^#[0-9a-f]{6}$/i.test(o2.color)) ov.color = o2.color;
     if (type === "mat") { if ("floor" in o2) ov.floor = !!o2.floor; if ("walls" in o2) ov.walls = !!o2.walls; if (PATTERNS[o2.pattern]) ov.pattern = o2.pattern; if ("glass" in o2) ov.glass = !!o2.glass; }
-    else { if (o2.label) ov.label = String(o2.label).slice(0, 4).toUpperCase(); if (o2.cx) ov.cx = clampLimit(o2.cx); if (o2.cz) ov.cz = clampLimit(o2.cz); if ("half" in o2) ov.half = !!o2.half; if ("surface" in o2) ov.surface = !!o2.surface; if ("counter" in o2) ov.counter = !!o2.counter; if (SHAPES.includes(o2.shape)) ov.shape = o2.shape; if (typeof o2.group === "string") ov.group = o2.group.slice(0, 30); if (Array.isArray(o2.tags)) ov.tags = o2.tags.filter(t => typeof t === "string").map(t => t.slice(0, 30)).slice(0, 8); if (Array.isArray(o2.size) && o2.size.length === 2) ov.size = o2.size.map(n => Math.max(1, Math.min(10, n | 0))); }
+    else { if (o2.label) ov.label = String(o2.label).slice(0, 4).toUpperCase(); if (o2.cx) ov.cx = clampLimit(o2.cx); if (o2.cz) ov.cz = clampLimit(o2.cz); if ("half" in o2) ov.half = !!o2.half; if ("surface" in o2) ov.surface = !!o2.surface; if ("counter" in o2) ov.counter = !!o2.counter; if (SHAPES.includes(o2.shape)) ov.shape = o2.shape; if (typeof o2.mesh === "string" && DEFAULT_FURNISHINGS.some(d => d.id === o2.mesh)) ov.mesh = o2.mesh; if (o2.h > 0 && o2.h <= 3) ov.h = +o2.h; if (typeof o2.group === "string") ov.group = o2.group.slice(0, 30); if (Array.isArray(o2.tags)) ov.tags = o2.tags.filter(t => typeof t === "string").map(t => t.slice(0, 30)).slice(0, 8); if (Array.isArray(o2.size) && o2.size.length === 2) ov.size = o2.size.map(n => Math.max(1, Math.min(10, n | 0))); }
     if (cleanRecipe(o2.recipe, type === "mat")) ov.recipe = cleanRecipe(o2.recipe, type === "mat");
     plan.palette.overrides[k] = ov;
   }
@@ -1239,7 +1396,7 @@ function deserialize(o) {
       const defOf = id => plan.palette.furnishings.find(m => m.id === id) || DEFAULT_FURNISHINGS.find(m => m.id === id);
       if (meta.upper && defOf(meta.upper) && !defOf(meta.upper).wallUnit) meta.upper = "cupboard";   // old wall cabinets made from other counter pieces
       if (rest.sink || ids[0] === "sink") { if (ids[0] === "sink") ids[0] = "counter"; if (/^counter/.test(ids[0]) || defOf(ids[0])?.counter) { meta.sink = true; ids.length = 1; } }   // sinks were counter pieces before 1.2
-      if (ids.length || meta.upper) setFurn(plan, x | 0, z | 0, lv, makeFurn(meta.anchor ? ids.slice(0, 1) : ids, meta));
+      if (ids.length || meta.upper) setFurn(plan, x | 0, z | 0, lv, makeFurn(meta.anchor && !defOf(ids[0])?.surface ? ids.slice(0, 1) : ids, meta));
     }
     for (const l of L0.labels || []) {
       const text = String(l.text || "").trim().slice(0, LABEL_MAX);
@@ -1375,15 +1532,18 @@ const modStairs = () => $("chkModStairs").checked;
 const autoCorners = () => $("chkAutoCorner").checked;
 const palShut = () => $("palette").classList.contains("shut");
 
-// Gate halves that lost their other half (cropped, overwritten, cut by stairs) go too.
+// Gate halves and garage door slots that lost the rest (cropped, overwritten, cut by stairs) go too.
 function cleanGates(p) {
   for (const L of p.levels.values()) for (const [k, v] of [...L.edges]) {
-    if (v.kind !== "gate") continue;
-    const [x, z, d] = unekey(k), [ox, oz] = v.part === 1 ? prevEdge(x, z, d) : nextEdge(x, z, d), o = L.edges.get(ekey(ox, oz, d));
-    if (o?.kind !== "gate" || (o.part === 1) === (v.part === 1) || o.mat !== v.mat) L.edges.delete(k);
+    const n = edgeSpan(v); if (n < 2) continue;
+    const [x, z, d] = unekey(k); let [ax, az] = [x, z], ok = true;
+    for (let i = 0; i < (v.part || 0); i++) [ax, az] = prevEdge(ax, az, d);
+    for (let i = 0; i < n && ok; i++) { const o = L.edges.get(ekey(ax, az, d));
+      if (!o || o.kind !== v.kind || (o.style || "") !== (v.style || "") || o.mat !== v.mat || (o.part || 0) !== i) ok = false; [ax, az] = nextEdge(ax, az, d); }
+    if (!ok) L.edges.delete(k);
   }
 }
-function save() { cleanMultis(plan); cleanGates(plan); if (typeof showFile === "function") { dirty = true; showFile(); } try { lsSet(STORE_KEY, JSON.stringify(serialize(plan))); } catch {} }
+function save() { cleanMultis(plan); cleanGates(plan); if (typeof showFile === "function") { if (!dirty) dirtySince = Date.now(); dirty = true; showFile(); } try { lsSet(STORE_KEY, JSON.stringify(serialize(plan))); } catch {} }
 function load() {
   try { const s = lsGet(STORE_KEY); return s ? deserialize(JSON.parse(s)) : null; } catch (e) { console.warn("Could not restore the last plan:", e); return null; }
 }
@@ -1456,16 +1616,18 @@ function glassFor(color) {
 const joinsRun = (v, u) => !!u && (u.kind === "wall" || u.kind === "window" || u.kind === "door") && (u.mat || "") === (v.mat || "") && (u.kind === v.kind || !!v.mat);
 function drawEdge(x, z, dir, lv, v, wallH) {
   if (v.kind === "railing" || v.kind === "gate") wallH = WALL_H;   // fences and gates stay up in every cut-away (Dan): you can see through them
-  const t = WALL_T / 2, W = matStyle(v, KINDS.wall), cutting = wallH <= CUT_H + 0.5;
+  const t = WALL_T / 2, painted = !!v.paint?.p, W = paintStyle(v, dir, matStyle(v, KINDS.wall)), cutting = wallH <= CUT_H + 0.5;
   const S = (u0, u1, h0, h1, c, th) => edgeSlab(x, z, dir, lv, u0, u1, h0, h1, c, th);
   switch (v.kind) {
     case "door": {
-      const D = matStyle(v, KINDS.door);
+      if (/^garage/.test(v.style || "")) { if (!v.part) drawGarage(x, z, dir, lv, edgeSpan(v), wallH); return; }
+      const D = paintStyle(v, dir, matStyle(v, KINDS.door));
       if (wallH >= DOOR_H) {                                          // full height: one slab round the doorway, joined like walls (Dan, 1.2.1)
         const nb = ([a, b]) => joinsRun(v, drawEdges?.get(ekey(a, b, dir))) && Math.abs((drawEdgeH?.(a, b, dir) ?? wallH) - wallH) < 0.5;
         S(JAMB_W, 1 - JAMB_W, 0, 3, D);                               // threshold
         wallRun(x, z, dir, lv, wallH, D, !nb(prevEdge(x, z, dir)), !nb(nextEdge(x, z, dir)), [JAMB_W, 1 - JAMB_W, 0, DOOR_H]);
-        if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, D.edge, [JAMB_W, 1 - JAMB_W, 0, DOOR_H]);
+        if (painted) {}
+        else if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, D.edge, [JAMB_W, 1 - JAMB_W, 0, DOOR_H]);
         else if (v.mat === "brick" || v.mat === "stone-brick") brickLines(x, z, dir, lv, wallH, D.edge, v.mat === "stone-brick" ? 2 : 1, [JAMB_W, 1 - JAMB_W, 0, DOOR_H]);
         doorLeaf(x, z, dir, lv, v.style || "wood", DOOR_H);
         return;
@@ -1477,14 +1639,15 @@ function drawEdge(x, z, dir, lv, v, wallH) {
       return;
     }
     case "window": {                                                  // wall with a square hole
-      const C = matStyle(v, KINDS.window), top = Math.min(wallH, DOOR_H);
+      const C = paintStyle(v, dir, matStyle(v, KINDS.window)), top = Math.min(wallH, DOOR_H);
       if (wallH <= SILL_H) return S(-t, 1 + t, 0, wallH, C);
       const brick = v.mat === "brick" || v.mat === "stone-brick", hole = [WIN_U0, WIN_U1, SILL_H, top];
       if (wallH >= DOOR_H) {                                          // full height: one slab with a hole, joined like walls, brick courses round the hole
         const nb = ([a, b]) => joinsRun(v, drawEdges?.get(ekey(a, b, dir))) && Math.abs((drawEdgeH?.(a, b, dir) ?? wallH) - wallH) < 0.5;
         S(WIN_U0, WIN_U1, SILL_H, top, KINDS.glass, 0.03);            // glass, behind the face
         wallRun(x, z, dir, lv, wallH, C, !nb(prevEdge(x, z, dir)), !nb(nextEdge(x, z, dir)), hole);
-        if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, C.edge, hole);
+        if (painted) {}
+        else if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, C.edge, hole);
         else if (brick) brickLines(x, z, dir, lv, wallH, C.edge, v.mat === "stone-brick" ? 2 : 1, hole);
       } else {
       S(-t, 1 + t, 0, SILL_H, C);                                     // below the sill
@@ -1544,12 +1707,26 @@ function drawEdge(x, z, dir, lv, v, wallH) {
       // Walls of the same kind and material on the same line join into one run (Dan, 1.2): no seam lines between them.
       const nb = ([a, b]) => joinsRun(v, drawEdges?.get(ekey(a, b, dir))) && Math.abs((drawEdgeH?.(a, b, dir) ?? wallH) - wallH) < 0.5;
       wallRun(x, z, dir, lv, wallH, W, !nb(prevEdge(x, z, dir)), !nb(nextEdge(x, z, dir)));
-      if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, W.edge);
+      if (painted) {}
+      else if (matById(v.mat)?.pattern === "planks") boardLines(x, z, dir, lv, wallH, W.edge);
       else if (v.mat === "brick" || v.mat === "stone-brick") brickLines(x, z, dir, lv, wallH, W.edge, v.mat === "stone-brick" ? 2 : 1);
       if (v.deco && wallH >= WALL_H - 0.5) for (const [sd, id] of Object.entries(v.deco)) { const d = furnById(id)?.deco; if (d) drawDecoItem(x, z, dir, lv, sd === "p" ? 1 : -1, d); }
       return;
     }
   }
+}
+// Garage door (Dan, 1.3): metal and pre-framed, so it brings its own posts and header up to the ceiling.
+// n slots long; a ribbed roll-up door of four sections, a handle near the bottom.
+function drawGarage(x, z, dir, lv, n, wallH) {
+  const S = (u0, u1, h0, h1, c, th) => edgeSlab(x, z, dir, lv, u0, u1, h0, h1, c, th), t = WALL_T / 2, P = 0.14;
+  const frame = styleFor("#9a9fa3"), door = styleFor("#e2e4e2"), top = Math.min(wallH, DOOR_H + 6);
+  S(-t, P, 0, wallH, frame); S(n - P, n + t, 0, wallH, frame);
+  if (wallH > top) S(P, n - P, top, wallH, frame);
+  if (top <= 3) return;
+  S(P, n - P, 0, top, door, 0.08);
+  const off = 0.04 + 0.002, F = (u0, u1, h0, h1, fill, st) => edgeFace(x, z, dir, lv, rectPts(u0, u1, h0, h1), off, fill, st);
+  for (let k = 1; k < 4; k++) { const h = top * k / 4; if (h < top - 1) F(P, n - P, h - 0.8, h + 0.8, "#9ea3a7"); }
+  if (top > DOOR_H * 0.3) F(n / 2 - 0.22, n / 2 + 0.22, top * 0.1, top * 0.1 + 2, "#5d6266");
 }
 // One wall slab of a run, outlined only where the run ends (capA at the low end, capB at the high end).
 let drawEdges = null, drawEdgeH = null;              // the level being drawn: its edges and wall heights (for joining)
@@ -1808,7 +1985,8 @@ function groupFurn(furn, lv = level) {
     left.delete(k);
     if (k !== v.anchor) continue;
     const [x, z] = unkey(k), [w, d] = footprint(v.id, v.rot || 0);
-    out.push({ x, z, w, d, v });
+    const tiles = [...furn].filter(([, u]) => u.anchor === k).map(([t, u]) => [...unkey(t), u]);   // what's stacked on each of its tiles
+    out.push({ x, z, w, d, v, tiles });
   }
   // Counter corners: a counter where a run along x (facing ±z) meets a run along z (facing ±x) is a
   // corner piece of its own; its backs are the backs of the two runs.
@@ -1943,7 +2121,7 @@ function blockSinks(x, z, w, d, lv, v, blk, y0, H) {
 }
 function drawFurnItem(x, z, lv, id, w, d, y0, shape = null, hOver = 0) {
   if (!furnById(id)) return drawUnknown(x, z, lv, id, w, d, y0, hOver);
-  const f = furnById(id), c = styleFor(f.color);
+  const f = meshed(furnById(id)), c = styleFor(f.color);
   const H = flatFurn ? FLAT_H : hOver || (f.h || 0.9) * UNIT_Y;
   let x0 = x + FURN_INSET, x1 = x + w - FURN_INSET, z0 = z + FURN_INSET, z1 = z + d - FURN_INSET;
   if (!shape && f.shape && f.shape !== "box" && !flatFurn) { const r = drawShape(f, c, x, z, w, d, lv, y0, H); if (f.loot) purseBadge(x + w / 2, z + d / 2, lv, y0 + H); return r; }
@@ -2018,7 +2196,7 @@ function drawUnknown(x, z, lv, id, w, d, y0, hOver) {
   return H;
 }
 let furnFront = null, drawRot = 0, drawCC = null;
-const SHAPE_NAMES = { plant: "Plant", toilet: "Toilet", ladder: "Ladder", deckoven: "Deck oven", chestfreezer: "Chest freezer", composter: "Composter", trashcan: "Trash can", raincol: "Rain collector", dumpster: "Dumpster", wallshelf: "Wall shelf", woodcrate: "Wood crate", metalcrate: "Metal crate", metalcab: "Metal cabinet", toolchest: "Tool chest", clothesrack: "Clothes rack", locker: "Locker", shelving: "Metal shelving", tvopen: "TV stand (open)", endtable: "End table", armoire: "Armoire", pedestal: "Pedestal sink", generator: "Generator", barrel: "Rain barrel", farmplot: "Farm plot", treebox: "Marker box: tree", flowerbox: "Marker box: flowers", tvstand: "TV stand", crt: "CRT TV", bookcase: "Bookcase", toploader: "Top-loading washer/dryer", frontloader: "Front-loading washer", bed: "Bed", bath: "Bath", bathshower: "Bath + shower", shower: "Shower stall", showerhead: "Wall shower", box: "Labelled box", table: "Table", roundtable: "Round table", tv: "TV", stove: "Stove / oven", fridge: "Fridge (60s)",
+const SHAPE_NAMES = { minifridge: "Mini fridge", pc: "Old PC", pallet: "Wood pallet", mannequin: "Mannequin", desk: "Desk", hamradio: "Ham radio", filecab: "Filing cabinet", officechair: "Office chair", foldchair: "Folding chair", bench: "Bench", walllocker: "Wall lockers", neonwall: "Wall neon light", neonceil: "Ceiling neon light", desklamp: "Desk lamp", plant: "Plant", toilet: "Toilet", ladder: "Ladder", deckoven: "Deck oven", chestfreezer: "Chest freezer", composter: "Composter", trashcan: "Trash can", raincol: "Rain collector", dumpster: "Dumpster", wallshelf: "Wall shelf", woodcrate: "Wood crate", metalcrate: "Metal crate", metalcab: "Metal cabinet", toolchest: "Tool chest", clothesrack: "Clothes rack", locker: "Locker", shelving: "Metal shelving", tvopen: "TV stand (open)", endtable: "End table", armoire: "Armoire", pedestal: "Pedestal sink", generator: "Generator", barrel: "Rain barrel", farmplot: "Farm plot", treebox: "Marker box: tree", flowerbox: "Marker box: flowers", tvstand: "TV stand", crt: "CRT TV", bookcase: "Bookcase", toploader: "Top-loading washer/dryer", frontloader: "Front-loading washer", bed: "Bed", bath: "Bath", bathshower: "Bath + shower", shower: "Shower stall", showerhead: "Wall shower", box: "Labelled box", table: "Table", roundtable: "Round table", tv: "TV", stove: "Stove / oven", fridge: "Fridge (60s)",
   fridgeind: "Industrial fridge", couch: "Couch / armchair", chair: "Chair", icefreezer: "Ice freezer",
   advforge: "Advanced forge", simpleforge: "Simple forge", advfurnace: "Advanced furnace", charcoalpit: "Charcoal pit", domekiln: "Dome kiln", hutch: "Chicken hutch",
   dryrack: "Drying rack", advkiln: "Advanced kiln", potterybench: "Pottery bench", potterywheel: "Pottery wheel", grindstone: "Grindstone", burnbarrel: "Burn barrel",
@@ -2763,6 +2941,125 @@ function drawShape(f, c, x, z, w, d, lv, y0, H) {
       cylU(0.5, 0.5, 0.08, 0.66, 1.1, "#8a5a40");
       break;
     }
+    // ---- 1.3 pieces (Dan). Heights in world units where a wall is 2.5, unless noted. ----
+    case "minifridge": {                                            // squat white box, one door, a bar handle
+      box(0.1, W - 0.1, 0.12, D - 0.1, 0, 1);
+      marks.push(() => { const bf = D - 0.1;
+        frontInset(world, bf, rot, 0.14, W - 0.14, y0 + H * 0.05, y0 + H * 0.95, f.color);
+        frontQuad(world, bf, rot, W - 0.25, W - 0.21, y0 + H * 0.4, y0 + H * 0.82, "#a3aab0", "rgba(0,0,0,.35)"); });
+      break;
+    }
+    case "pc": {                                                    // flat manila case with a CRT monitor sitting on it
+      const cs = shadeHex(f.color, 0.92);
+      bu(0.1, W - 0.1, 0.14, 0.88, 0, 0.17, styleFor(cs));          // desktop case lying flat
+      bu(0.4, 0.6, 0.38, 0.62, 0.17, 0.21, dark);                    // monitor foot
+      marks.push(() => loftSolid(world, [[0.78, 0.21 * U, 0.2], [0.78, 0.72 * U, 0.2], [0.6, 0.72 * U, 0.24], [0.3, 0.62 * U, 0.3], [0.3, 0.3 * U, 0.3], [0.5, 0.21 * U, 0.26]], 0, W, y0, H, f.color));
+      marks.push(() => {
+        frontQuad(world, 0.88, rot, 0.16, 0.42, y0 + 0.07 * UNIT_Y, y0 + 0.1 * UNIT_Y, "#2c2a26", "transparent");   // floppy slot
+        frontQuad(world, 0.88, rot, 0.62, 0.68, y0 + 0.06 * UNIT_Y, y0 + 0.11 * UNIT_Y, "#7fb069", "transparent");  // power light
+        frontQuad(world, 0.78, rot, 0.27, W - 0.27, y0 + 0.27 * UNIT_Y, y0 + 0.66 * UNIT_Y, "#1f262b", "#0d1012");   // screen
+        frontQuad(world, 0.78, rot, 0.31, 0.42, y0 + 0.55 * UNIT_Y, y0 + 0.63 * UNIT_Y, "rgba(160,190,205,.2)", "transparent");
+      });
+      break;
+    }
+    case "pallet": {                                                // three runners under a deck of slats
+      const wood = styleFor(f.color), dk = styleFor(shadeHex(f.color, 0.75));
+      for (const b of [0.06, 0.45, 0.84]) box(0.04, W - 0.04, b, b + 0.1, 0, 0.62, dk);
+      for (let i = 0; i < 5; i++) { const a = 0.04 + i * (W - 0.08 - 0.15) / 4; box(a, a + 0.15, 0.04, D - 0.04, 0.62, 1, wood); }
+      break;
+    }
+    case "mannequin": {                                             // round base, pole, a body turned on a lathe; shoulders or an hourglass
+      const m = f.sex !== "f", body = f.color;
+      cylU(0.5, 0.5, 0.2, 0, 0.04, "#3a3633"); cylU(0.5, 0.5, 0.025, 0.04, 0.82, "#3a3633");
+      latheU(0.5, 0.5, m ? [[0.13, 0.8], [0.15, 0.95], [0.16, 1.15], [0.2, 1.38], [0.21, 1.46], [0.12, 1.53], [0.05, 1.56], [0.05, 1.62]]
+        : [[0.14, 0.8], [0.18, 0.95], [0.11, 1.12], [0.14, 1.28], [0.16, 1.36], [0.14, 1.44], [0.09, 1.5], [0.04, 1.53], [0.04, 1.6]], body);
+      latheU(0.5, 0.5, [[0.02, m ? 1.6 : 1.58], [0.08, m ? 1.66 : 1.63], [0.09, m ? 1.76 : 1.72], [0.06, m ? 1.86 : 1.81], [0.01, m ? 1.9 : 1.85]], body);
+      break;
+    }
+    case "desk": {                                                  // 2×1 desk: top board, drawer pedestal(s), a modesty panel at the back
+      const T = 0.93, v = f.desk || "full", ped = [], dkr = styleFor(shadeHex(f.color, 0.8));
+      if (v === "full" || v === "left") ped.push([0.04, 0.82]);
+      if (v === "full" || v === "right") ped.push([W - 0.82, W - 0.04]);
+      for (const [a0, a1] of ped) box(a0, a1, 0.1, 0.9, 0, T);
+      box(0.06, W - 0.06, 0.1, 0.16, 0.25, T, dkr);                   // modesty panel
+      if (v !== "full") { const [a0, a1] = v === "left" ? [W - 0.1, W - 0.04] : [0.04, 0.1]; box(a0, a1, 0.1, 0.9, 0, T, dkr); }   // the open end's side panel
+      box(0, W, 0.04, 0.96, T, 1);
+      marks.push(() => { for (const [a0, a1] of ped) for (const [h0, h1] of [[0.05, 0.33], [0.36, 0.62], [0.65, 0.9]]) {
+        frontInset(world, 0.9, rot, a0 + 0.05, a1 - 0.05, y0 + H * h0, y0 + H * h1, f.color);
+        frontQuad(world, 0.9, rot, (a0 + a1) / 2 - 0.07, (a0 + a1) / 2 + 0.07, y0 + H * (h1 - 0.08), y0 + H * (h1 - 0.05), "#c9a477", "transparent"); } });
+      break;
+    }
+    case "hamradio": {                                              // dark set with a dial, meters and knobs; a whip antenna at the back
+      box(0.14, W - 0.14, 0.24, 0.82, 0, 1);
+      marks.push(() => {
+        frontQuad(world, 0.82, rot, 0.2, 0.5, y0 + H * 0.45, y0 + H * 0.85, "#e0a84a", "rgba(0,0,0,.5)");   // amber dial window
+        frontQuad(world, 0.82, rot, 0.56, 0.8, y0 + H * 0.55, y0 + H * 0.82, "#d9d6cb", "rgba(0,0,0,.5)");  // meter
+        for (const a of [0.26, 0.42, 0.6, 0.76]) frontDot(world, 0.82, rot, a, y0 + H * 0.24, 1.8, "#b9bec2");
+        beams([[[W - 0.2, 0.3, 0.3], [W - 0.2, 0.3, 1.05]]], "#2a2c2e", 1.1);
+      });
+      break;
+    }
+    case "filecab": {                                               // steel cabinet, four drawers with a pull and a label slot each
+      box(0.1, W - 0.1, 0.1, 0.86, 0, 1);
+      marks.push(() => { for (let i = 0; i < 4; i++) { const h0 = 0.03 + i * 0.24, h1 = h0 + 0.22;
+        frontInset(world, 0.86, rot, 0.15, W - 0.15, y0 + H * h0, y0 + H * h1, f.color);
+        frontQuad(world, 0.86, rot, 0.4, 0.6, y0 + H * (h1 - 0.07), y0 + H * (h1 - 0.045), "#d6dadd", "rgba(0,0,0,.4)");
+        frontQuad(world, 0.86, rot, 0.44, 0.56, y0 + H * (h1 - 0.12), y0 + H * (h1 - 0.09), "#f2eee4", "transparent"); } });
+      break;
+    }
+    case "officechair": {                                           // five-star base on castors, gas piston, round seat, round back on a post
+      const steel = "#5a5f64";
+      solidPart(0.12, 0.88, 0.12, 0.88, 0, 0.06, () => { const L = []; for (let i = 0; i < 5; i++) { const t = i / 5 * Math.PI * 2 + 0.3; L.push([[0.5, 0.5, 0.07], [0.5 + 0.36 * Math.cos(t), 0.5 + 0.36 * Math.sin(t), 0.05]]); }
+        for (const [, [a, b]] of L) { const [px, , pz] = world(a, a, b, b); disc(px, pz, 0.045, y0 + 0.02 * UNIT_Y, "#111", "#000"); }
+        beams(L, "#26282b", 2.2); });
+      cylU(0.5, 0.5, 0.035, 0.07, 0.45, steel);
+      cylU(0.5, 0.5, 0.29, 0.45, 0.54, f.color);
+      bu(0.46, 0.54, 0.14, 0.2, 0.5, 0.75, styleFor(steel));
+      solidPart(0.2, 0.8, 0.12, 0.2, 0.68, 1.12, () => {                // the round back: a thick disc stood on edge
+        const V = [], F = [], n = 18;
+        for (const b of [0.12, 0.2]) for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; V.push(P3(0.5 + 0.27 * Math.cos(t), b, 0.9 + 0.22 * Math.sin(t))); }
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, j, n + j, n + i]); }
+        F.push(Array.from({ length: n }, (_, i) => i), Array.from({ length: n }, (_, i) => n + i));
+        drawSolid(V, F, f.color, lv, "smooth"); });
+      break;
+    }
+    case "foldchair": {                                             // grey tube frame, a thin seat and a slim back panel
+      const fr = styleFor("#5d6166"), U2 = u => u * U;
+      for (const a of [0.22, 0.74]) { box(a, a + 0.04, 0.72, 0.76, 0, U2(0.46), fr); box(a, a + 0.04, 0.2, 0.24, 0, U2(0.98), fr); }
+      box(0.22, 0.78, 0.24, 0.78, U2(0.44), U2(0.48));
+      box(0.22, 0.78, 0.17, 0.21, U2(0.7), U2(0.94));
+      break;
+    }
+    case "bench": {                                                 // a long plank seat on two slab legs, as low as a coffee table
+      const dk = styleFor(shadeHex(f.color, 0.78));
+      for (const a of [0.18, W - 0.25]) box(a, a + 0.07, 0.36, 0.64, 0, 0.84, dk);
+      box(0.05, W - 0.05, 0.3, 0.7, 0.84, 1);
+      break;
+    }
+    case "walllocker": {                                            // fat steel lockers, slanted top; one door per tile, joined into one row
+      box(0, W, 0.06, 0.72, 0, 0.9);
+      sboxU(0, W, 0.06, 0.72, 0.9 * f.h, f.h, 0.9 * f.h, "b", f.color);
+      marks.push(() => { for (let i = 0; i < W; i++) {
+        frontQuad(world, 0.72, rot, i + 0.06, i + 0.94, y0 + H * 0.03, y0 + H * 0.88, "rgba(255,255,255,.05)", shadeHex(f.color, 0.55));
+        for (let k = 0; k < 3; k++) frontQuad(world, 0.72, rot, i + 0.3, i + 0.7, y0 + H * (0.8 - k * 0.03), y0 + H * (0.81 - k * 0.03), "rgba(0,0,0,.4)", "transparent");
+        frontQuad(world, 0.72, rot, i + 0.76, i + 0.82, y0 + H * 0.42, y0 + H * 0.52, "#c8ccd0", "transparent"); } });
+      break;
+    }
+    case "neonwall": {                                              // a long thin tube in a white channel, high on the back wall (top slot)
+      box(0.04, W - 0.04, 0.0, 0.07, 0.5, 0.66, styleFor("#c9cdd0"));
+      box(0.08, W - 0.08, 0.07, 0.13, 0.53, 0.63, styleFor("#f7fbfa"));
+      break;
+    }
+    case "neonceil": {                                              // a twin-tube fixture hung flat against the ceiling
+      box(0.06, W - 0.06, 0.26, 0.74, 0.9, 1, styleFor("#d3d6d8"));
+      for (const b of [0.33, 0.57]) box(0.1, W - 0.1, b, b + 0.1, 0.82, 0.9, styleFor("#f7fbfa"));
+      break;
+    }
+    case "desklamp": {                                              // brass foot, slim stem, a drum shade
+      cylU(0.5, 0.5, 0.13, 0, 0.04, "#a8873e"); cylU(0.5, 0.5, 0.02, 0.04, 0.34, "#a8873e");
+      latheU(0.5, 0.5, [[0.19, 0.3], [0.1, 0.55]], f.color);
+      break;
+    }
     case "icefreezer": {
       box(0.05, W - 0.05, 0.08, D - 0.06, 0, 1);                    // deep dip-in body (Dan: like ice chest units)
       marks.push(() => { const u = (y0 + H) / UNIT_Y - y0 / UNIT_Y, rim = shadeHex(f.color, 0.6), lid = shadeHex(f.color, 1.08);   // two lids set into the top (Dan, 1.2)
@@ -3075,7 +3372,7 @@ function drawLevel(lv, alpha, wallH, preview) {
   const items = [];
   for (const [k, v] of edges) {
     const [x, z, dir] = unekey(k);
-    const n = v.kind === "gate" && v.part !== 1 ? 2 : 1;                 // a gate draws across both its slots
+    const n = v.part ? 1 : edgeSpan(v);                                 // a gate or garage door draws across all its slots
     const fp = dir === "x" ? [x, x + n, z, z] : [x, x, z, z + n], t = WALL_T / 2;
     const wide = dir === "x" ? [x - t, x + n + t, z - t, z + t] : [x - t, x + t, z - t, z + n + t];   // the slab as drawn, ends included
     items.push([x + z + 0.5 + (dir === "x" ? 0 : 0.001), () => run(() => drawEdge(x, z, dir, lv, v, edgeH(x, z, dir)), { type: "edge", v, dir }), fp, wide]);
@@ -3128,14 +3425,14 @@ function strokePreview() {
   if (tool === "line") {
     if (stroke.layer === "edge") {
       const list = lineEdges(stroke.start, hover.g);
-      if (kind === "gate" && stroke.value) {          // whole gates, two slots each, along the line
-        for (let i = 0; i + 1 < list.length; i += 2) {
-          const [a, b] = [list[i], list[i + 1]].sort((p, q) => (p.x + p.z) - (q.x + q.z));
-          if (edgeBlocked(plan, a.x, a.z, a.dir, level) || edgeBlocked(plan, b.x, b.z, b.dir, level)) continue;
-          if (gateParts(plan, a.x, a.z, a.dir, level) || gateParts(plan, b.x, b.z, b.dir, level)) continue;
-          edges.set(ekey(a.x, a.z, a.dir), { ...stroke.value, part: 0 }); edges.set(ekey(b.x, b.z, b.dir), { ...stroke.value, part: 1 });
+      const n = edgeSpan(stroke.value);
+      if (n > 1) {                                    // whole gates (2 slots) or garage doors (4 or 5) along the line
+        for (let i = 0; i + n - 1 < list.length; i += n) {
+          const ch = list.slice(i, i + n).sort((p, q) => (p.x + p.z) - (q.x + q.z));
+          if (ch.some(e => edgeBlocked(plan, e.x, e.z, e.dir, level) || gateParts(plan, e.x, e.z, e.dir, level))) continue;
+          ch.forEach((e, j) => edges.set(ekey(e.x, e.z, e.dir), { ...stroke.value, part: j }));
         }
-        return { cells, edges, stairs, furn, size: edges.size / 2 };
+        return { cells, edges, stairs, furn, size: edges.size / n };
       }
       for (const e of list) {
         if (kind === "erase") { if (eraseOk("edge", getEdge(plan, e.x, e.z, e.dir, level))) edges.set(ekey(e.x, e.z, e.dir), null); }
@@ -3159,8 +3456,8 @@ function strokePreview() {
                                    : x >= r.x0 && x <= r.x1 + 1 && z >= r.z0 && z <= r.z1;
         if (inside && eraseOk("edge", v)) edges.set(k, null);
       }
-    } else if (kind === "gate") {
-      // no rectangle of gates
+    } else if (kind === "gate" || edgeSpan(stroke.value) > 1) {
+      // no rectangle of gates or garage doors
     } else if (EDGE_KINDS.has(kind)) {
       for (const [x, z, dir] of rectPerimeter(r)) if (!edgeBlocked(plan, x, z, dir, level)) edges.set(ekey(x, z, dir), stroke.value);
     } else {
@@ -3181,6 +3478,11 @@ function stairsTargetAt(tile) {
 }
 // What a press at the hover point would act on: an edge, a tile, or a stair run.
 function hoverTarget() {
+  if (painting() && tool !== "fill") {              // wall paint: the wall face under the pointer
+    if (stroke?.done || !mouse) return null;
+    const t = curtainTarget(PAINT_KINDS, false);
+    return t && { layer: "tile", x: hover?.tile?.x ?? 0, z: hover?.tile?.z ?? 0, wall: t, paint: true };
+  }
   if (kind === "furn" && wallItem(sel.furn)) {       // wall decorations and curtains: the wall face under the pointer (it may be past the grid)
     if (stroke?.done || !mouse) return null;
     const t = furnById(sel.furn).deco ? curtainTarget(["wall"], false) : curtainTarget();
@@ -3299,7 +3601,7 @@ function render() {
   const preview = strokePreview();
   if (rz) drawResizePreview(true);               // added cells under the build, cut cells over it
   drawLevel(level, 1, wallH, preview);
-  if (tool === "fill" && kind === "floor" && hover?.tile && !stroke && !rz) {
+  if (tool === "fill" && (kind === "floor" || painting()) && hover?.tile && !stroke && !rz) {
     ctx.save(); ctx.fillStyle = "rgba(201,164,92,.22)";
     for (const k of fillRegion(hover.tile.x, hover.tile.z)) { const [x, z] = unkey(k); diamondPath(x, z, level); ctx.fill(); }
     ctx.restore();
@@ -3314,7 +3616,11 @@ function render() {
   const tgt = rz ? null : hoverTarget();
   if (tgt?.layer === "tile") {
     const t = tgt.stairs, w = tgt.wall;
-    if (w) {                                         // a wall decoration or curtains: ghost on the face they'd go on
+    if (w && tgt.paint) {                            // wall paint: tint the face it would go on
+      if (!stroke && kind !== "erase" && w.side > 0) { ctx.globalAlpha = 0.6; edgeFace(w.x, w.z, w.dir, level, rectPts(0, 1, 0, WALL_H), w.side * (WALL_T / 2 + 0.004), paintSel); ctx.globalAlpha = 1; }
+      drawEdgeHighlight(w, kind === "erase" ? RED : GOLD);
+    }
+    else if (w) {                                    // a wall decoration or curtains: ghost on the face they'd go on
       if (!stroke) { ctx.globalAlpha = 0.65; const d = furnById(sel.furn)?.deco; d ? drawDecoItem(w.x, w.z, w.dir, level, w.side, d) : drawCurtains(w.x, w.z, w.dir, level, w.side, DOOR_H); ctx.globalAlpha = 1; }
       drawEdgeHighlight(w, GOLD);
     }
@@ -3326,7 +3632,8 @@ function render() {
         ? multiTiles(tgt.x, tgt.z, sel.furn, furnRot, level, (a, b) => getFurn(plan, a, b, level)) && multiValue(sel.furn, tgt.x, tgt.z)
         : furnClick(getFurn(plan, tgt.x, tgt.z, level), sel.furn, tgt.x, tgt.z));
       if (ghost) { const [w, d] = multi ? footprint(sel.furn, furnRot) : [1, 1]; ctx.globalAlpha = 0.5;
-        if (isWallUnit(sel.furn)) { if (ghost.upper) drawFurn(tgt.x, tgt.z, level, upperV(ghost), 1, 1, null, true); }
+        if (isWallUnit(sel.furn)) { if (ghost.upper) { const ts = spanTiles(tgt.x, tgt.z, sel.furn), [gx, gz] = ts[0], n = ts.length;
+          drawFurn(gx, gz, level, upperV(ghost), furnRot % 2 ? 1 : n, furnRot % 2 ? n : 1, null, true); } }
         else drawFurn(tgt.x, tgt.z, level, ghost, w, d);
         ctx.globalAlpha = 1; }
       if (kind === "furn" && !tgt.blocked && !stroke) { const [w, d] = multi ? footprint(sel.furn, furnRot) : [1, 1]; groundArrow(tgt.x, tgt.z, w, d, faceRot(sel.furn, furnRot), level); }
@@ -3539,7 +3846,7 @@ function eraseOk(layer, v) {
 // furnishing picked, only that one. Returns the new value (null = clear), or undefined = no change.
 function furnAfterErase(fv) {
   if (!eraseOk("furn", fv)) return undefined;
-  if (fv.anchor) return null;                       // multi-tile: cleanMultis takes the rest
+  if (fv.anchor && !fv.stack?.length) return null;  // multi-tile: cleanMultis takes the rest (what's stacked on it goes first)
   const m = furnMeta(fv), ids = furnStack(fv);
   if (fv.upper && (!eraseSel || fv.upper === eraseSel)) return makeFurn(ids, noUp(m));
   if (fv.sink && (!eraseSel || eraseSel === "sink")) { delete m.sink; return makeFurn(ids, m); }
@@ -3563,16 +3870,44 @@ function toggleErase() {
   openCustomForm(false); syncUI(); requestRender();
 }
 // Gates and fences come in styles (picked above their palette).
-const EDGE_STYLES_ALL = { gate: ["bars", "grid", "solid"], railing: ["bars", "solid", "farmgate"], door: ["wood", "metal", "scrap", "none", "security"], window: ["glass", "cross"] };
-const STYLE_NAMES = { bars: "Bars", grid: "Grid", solid: "Solid", farmgate: "Farm gate", wood: "Wood", metal: "Metal", scrap: "Scrap", none: "No door", security: "Security", glass: "Plain glass", cross: "Wood cross" };
+const EDGE_STYLES_ALL = { gate: ["bars", "grid", "solid"], railing: ["bars", "solid", "farmgate"], door: ["wood", "metal", "scrap", "none", "security", "garage4", "garage5"], window: ["glass", "cross"] };
+const STYLE_NAMES = { bars: "Bars", grid: "Grid", solid: "Solid", farmgate: "Farm gate", wood: "Wood", metal: "Metal", scrap: "Scrap", none: "No door", security: "Security", garage4: "Garage door (1×4)", garage5: "Garage door (1×5)", glass: "Plain glass", cross: "Wood cross" };
 // Door types as small coloured door icons with a tooltip (Dan, 1.2): tan wood, light grey steel, rusty dark grey scrap.
-const DOOR_ICON = { wood: ["Wood Door", "#c9a06a"], metal: ["Steel Door", "#b9c0c5"], scrap: ["Scrap Door", "#5f5650"], none: ["No door", "none"], security: ["Security Door (modded)", "#3d4349"] };
+const DOOR_ICON = { wood: ["Wood Door", "#c9a06a"], metal: ["Steel Door", "#b9c0c5"], scrap: ["Scrap Door", "#5f5650"], none: ["No door", "none"], security: ["Security Door (modded)", "#3d4349"], garage4: ["Garage door, 4 wide (metal, comes framed)", "#e2e4e2"], garage5: ["Garage door, 5 wide (metal, comes framed)", "#e2e4e2"] };
 function doorIcon(st) {
+  if (/^garage/.test(st)) return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="1.5" y="4" width="21" height="17" fill="#8d9296" stroke="#111" stroke-width="1"/><rect x="3.5" y="7" width="17" height="14" fill="#e2e4e2" stroke="#333" stroke-width=".6"/>${[10.5, 14, 17.5].map(y => `<line x1="3.5" y1="${y}" x2="20.5" y2="${y}" stroke="#7d8287" stroke-width=".8"/>`).join("")}<text x="12" y="6.4" font-size="4.2" font-weight="700" text-anchor="middle" fill="#fff">${st.slice(-1)}</text></svg>`;
   if (st === "none") return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 1.8" opacity=".75"/></svg>`;   // empty doorway: a ghost outline (Dan, 1.2.2)
   const [, col] = DOOR_ICON[st], extra = st === "scrap" ? `<rect x="7" y="5" width="6" height="5" fill="#7a5238"/><rect x="11" y="12" width="6" height="6" fill="#77807f"/><rect x="7" y="15" width="4" height="4" fill="#8a5a3a"/>`
     : st === "wood" ? `<rect x="8" y="5" width="8" height="5" fill="none" stroke="#8a6438" stroke-width="1"/><rect x="8" y="13" width="8" height="6" fill="none" stroke="#8a6438" stroke-width="1"/>`
     : st === "security" ? `<rect x="10.5" y="5" width="3" height="5" fill="#15181a"/>` : "";
   return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="1" fill="${col}" stroke="#111" stroke-width="1"/>${extra}<circle cx="15.5" cy="12.5" r="1.1" fill="${st === "wood" ? "#e0c070" : "#e2e6e8"}" stroke="#222" stroke-width=".5"/></svg>`;
+}
+// Wall paint (Dan, 1.3): each side of a wall, window or door can be painted. The paint is stored on the edge
+// (paint: {p: colour on its +z/+x face, n: the other}) and turns that face to plaster in the colour.
+const PAINTS = [["#e2ddd2", "Plaster white"], ["#e9ddba", "Cream"], ["#e3d58e", "Pale yellow"], ["#bcd4b5", "Mint"], ["#b7cbd8", "Sky blue"],
+  ["#dbb7ad", "Blush"], ["#a9aaa5", "Grey"], ["#98a383", "Sage"], ["#8e6f5a", "Cocoa"]];
+const PAINT_KINDS = ["wall", "window", "door"];
+let paintSel = PAINTS[0][0];
+try { const c = lsGet("zp-paint"); if (/^#[0-9a-f]{6}$/i.test(c || "")) paintSel = c; } catch {}
+function setPaint(c) { paintSel = c; try { lsSet("zp-paint", c); } catch {} syncUI(); requestRender(); }
+const painting = () => kind === "paint" || (kind === "erase" && eraseKind === "paint");
+// Paint (or strip, c = null) the face of edge (x, z, dir) on side sd ("p" or "n").
+function paintFace(x, z, dir, sd, c) {
+  const v = getEdge(plan, x, z, dir, level); if (!v || !PAINT_KINDS.includes(v.kind) || v.earth) return;
+  const paint = { ...(v.paint || {}) }; if (c) paint[sd] = c; else delete paint[sd];
+  if ((v.paint?.[sd] || null) === (c || null)) return;
+  const next = { ...v, paint }; if (!Object.keys(paint).length) delete next.paint;
+  getLevel(plan, level, true).edges.set(ekey(x, z, dir), next);
+}
+// Every wall face looking into the room (or open area) under tile (x, z).
+function paintRoom(x0, z0, c) {
+  for (const k of fillRegion(x0, z0)) { const [x, z] = unkey(k);
+    for (const [ex, ez, d, sd] of [[x, z, "x", "p"], [x, z + 1, "x", "n"], [x, z, "z", "p"], [x + 1, z, "z", "n"]]) paintFace(ex, ez, d, sd, c); }
+}
+// The style for a painted wall: its camera-facing face takes the paint (the top and end keep the material).
+function paintStyle(v, dir, W) {
+  const c = v.paint?.p; if (!c || !/^#[0-9a-f]{6}$/i.test(c)) return W;
+  const P = styleFor(c); return dir === "x" ? { ...W, left: P.left } : { ...W, right: P.right };
 }
 // Window cross colour (Dan, 1.2): one colour for the frame and cross; the last three used are kept for one click.
 let winCol = "#f2efe6", winRecent = [];
@@ -3588,7 +3923,7 @@ const samePiece = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === "furn
 function eraseTile(t) {                       // a tile press with erase: furnishing, then stairs, then the floor (as the filter allows)
   const s = stairsCovering(getLevel(plan, level)?.stairs, t.x, t.z);
   const fv = getFurn(plan, t.x, t.z, level), next = fv && furnAfterErase(fv);
-  if (fv && next !== undefined) { if (fv.anchor) removeMulti(fv.anchor, level); else setFurn(plan, t.x, t.z, level, next); }
+  if (fv && next !== undefined) { if (fv.anchor && !next) removeMulti(fv.anchor, level); else setFurn(plan, t.x, t.z, level, next); }
   else if (s && eraseOk("stairs", s[1])) { const [x, z] = unkey(s[0]); setStairs(plan, x, z, level, null); }
   else if (rugErasable(getCell(plan, t.x, t.z, level))) { const c = { ...getCell(plan, t.x, t.z, level) }; delete c.rug; setCell(plan, t.x, t.z, level, c); }
   else if (eraseOk("cell", getCell(plan, t.x, t.z, level))) setCell(plan, t.x, t.z, level, null);
@@ -3612,7 +3947,14 @@ const writeTile = (x, z, value) => kind === "furn" ? setFurn(plan, x, z, level, 
 const wallItem = id => !!(furnById(id)?.deco || furnById(id)?.curtain);
 const wallVisit = t => { const k = ekey(t.x, t.z, t.dir) + (t.side > 0 ? "+" : "-"); if (stroke.visited.has(k)) return true; stroke.visited.add(k); return false; };
 function applyBrush() {
-  if (!stroke || stroke.done || tool !== "brush" || (!hover && !(kind === "furn" && wallItem(sel.furn)))) return;
+  if (!stroke || stroke.done || tool !== "brush" || (!hover && !(kind === "furn" && wallItem(sel.furn)) && !painting())) return;
+  if (painting()) {                                  // paint or strip one wall face per face per stroke
+    const t = curtainTarget(PAINT_KINDS, false); if (!t || wallVisit(t)) return;
+    const sd = t.side > 0 ? "p" : "n", cur = getEdge(plan, t.x, t.z, t.dir, level)?.paint?.[sd];
+    if (kind === "erase") paintFace(t.x, t.z, t.dir, sd, null);
+    else paintFace(t.x, t.z, t.dir, sd, cur === paintSel && stroke.visited.size === 1 ? null : paintSel);   // click it again: strip it
+    return;
+  }
   if (stroke.layer === "edge") {
     const e = pickEdge(hover.g, stroke.dir);
     if (e && (kind !== "erase" || eraseOk("edge", getEdge(plan, e.x, e.z, e.dir, level)))) setEdge(plan, e.x, e.z, e.dir, level, stroke.value);
@@ -3648,6 +3990,14 @@ function applyBrush() {
       if (same && stroke.visited.size === 1) delete next.rug; else next.rug = { ...rugSel };
       setCell(plan, hover.tile.x, hover.tile.z, level, next);
     }
+    else if (kind === "furn" && spanOf(sel.furn) > 1) {   // lights (1.3): one click hangs a whole 1×n light
+      const { x: hx, z: hz } = hover.tile, cur = getFurn(plan, hx, hz, level), ts = spanTiles(hx, hz, sel.furn);
+      if (stroke.visited.size === 1 && cur?.upper === sel.furn) {   // click one again: take the run down
+        for (const [a, b] of ts) { const c = getFurn(plan, a, b, level); if (c?.upper === sel.furn) setFurn(plan, a, b, level, makeFurn(furnStack(c), noUp(furnMeta(c)))); }
+        return;
+      }
+      for (const [a, b] of ts) { if (furnBlocked(plan, level, a, b)) continue; const next = furnPlace(getFurn(plan, a, b, level), sel.furn, a, b); if (next !== undefined) setFurn(plan, a, b, level, next); }
+    }
     else if (kind === "furn") {
       const cur = getFurn(plan, hover.tile.x, hover.tile.z, level);
       if (isFixture(sel.furn) && !cur?.sink && joinedCorner(hover.tile.x, hover.tile.z, level)) return;   // no sink on a joined corner (Dan)
@@ -3678,6 +4028,10 @@ cv.addEventListener("pointerdown", e => {
   allowUpper = kind !== "furn" || t.layer !== "tile" || !!getFurn(plan, t.x, t.z, level);
   if (t.layer === "edge") { stroke.dir = t.dir; stroke.startG = hover.g; }
   if (tool === "line" || tool === "rect") stroke.start = t;
+  else if (tool === "fill" && painting()) {       // paint (or strip) every wall facing into the room under the pointer
+    if (t.layer === "tile") paintRoom(t.x, t.z, kind === "erase" ? null : paintSel);
+    stroke.done = true;
+  }
   else if (tool === "fill") {                     // floor the whole room (or open area) under the pointer
     if (t.layer === "tile") for (const k of fillRegion(t.x, t.z)) { const [x, z] = unkey(k); setCell(plan, x, z, level, stroke.value); }
     stroke.done = true;
@@ -3775,8 +4129,9 @@ function syncUI() {
   for (const b of document.querySelectorAll("[data-kind]")) b.classList.toggle("on", b.dataset.kind === (kind === "erase" ? eraseKind : kind));
   $("modeBuild").classList.toggle("on", kind !== "erase"); $("modeErase").classList.toggle("on", kind === "erase");
   $("btnUndo").disabled = !undo.length; $("btnRedo").disabled = !redo.length;
-  if (tool === "fill" && kind !== "floor") tool = "brush";            // fill only floors
-  $("btnFill").hidden = kind !== "floor"; $("btnClear").hidden = kind !== "erase";
+  if (tool === "fill" && kind !== "floor" && kind !== "paint") tool = "brush";   // fill: floors, or paint a whole room
+  if (kind === "paint" && (tool === "line" || tool === "rect")) tool = "brush";   // paint goes on by the face, or the room
+  $("btnFill").hidden = kind !== "floor" && kind !== "paint"; $("btnClear").hidden = kind !== "erase";
   for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === tool);
   $("buildTitle").value = plan.meta?.title || ""; $("buildCoords").value = plan.meta?.coords || ""; $("buildTown").value = plan.meta?.town || "";
   document.title = (plan.meta?.title ? plan.meta.title + " · " : "") + "Zomboid Building Planner";
@@ -3788,9 +4143,10 @@ function syncUI() {
     if (!m || (k !== "furn" && !m[matKindGroup(k)])) sel[k] = k === "furn" ? "single-bed" : (allMaterials().find(x => x[matKindGroup(k)])?.id || "wood");
   }
   renderPalette();
+  if (typeof syncCatalog === "function") syncCatalog();
 }
 const KIND_NAMES = { floor: "Floor", wall: "Wall", door: "Door", window: "Window", halfwall: "Half wall",
-  railing: "Fence", gate: "Gate", boundary: "Room edge", stairs: "Stairs", furn: "Furnishing", erase: "Erase" };
+  railing: "Fence", gate: "Gate", boundary: "Room edge", paint: "Wall paint", stairs: "Stairs", furn: "Furnishing", erase: "Erase" };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const palKind = () => kind === "erase" ? eraseKind : kind;   // which list the palette shows
 function paletteEntries() {
@@ -3815,6 +4171,12 @@ function renderPalette() {
     $("btnAddCustom").hidden = true;
     renderTally();
     return;
+  }
+  if (kind === "paint") {                          // wall paint (Dan, 1.3): presets and any colour
+    $("palGrid").innerHTML = `<div class="muted" style="grid-column:1/-1;margin-bottom:4px">Click a wall face to paint it; that face turns to plaster in this colour. Click it again to strip it. Fill (G) paints every wall facing into the room under the pointer. Each side of a wall keeps its own paint. You see the side that faces the camera.</div>` +
+      PAINTS.map(([c, n]) => `<button class="swatch${paintSel === c ? " on" : ""}" data-paint="${c}" title="${esc(n)} (${c})"><span class="chip" style="background:${c}"></span>${esc(n)}</button>`).join("") +
+      `<div class="ctrcols" style="margin-top:4px">Any colour <label><input type="color" data-paintpick value="${paintSel}"></label></div>`;
+    $("btnAddCustom").hidden = true; renderTally(); return;
   }
   let lastGroup = "";
   const dots = c => `<span class="trio"><i style="background:${c.t}"></i><i style="background:${c.b}"></i><i style="background:${c.f}"></i></span>`;
@@ -3844,16 +4206,21 @@ function renderPalette() {
   const header = m => { const g = kind === "furn" ? m._g : ""; if (g === lastGroup) return ""; lastGroup = g;
     return groupHead(g, rows.filter(x => x._g === g).length, "pghead"); };
   const hiddenIn = m => kind === "furn" && collapsed.has(m._g);
-  $("palGrid").innerHTML = rows.length ? styleRow + winRow + rainRow + lootRow + finRow + bedRow + rugRow + (kind === "furn" ? foldAllRow("pfold") : "") + rows.map(m => header(m) + (hiddenIn(m) ? "" : `<button class="swatch${sel[kind] === m.id ? " on" : ""}${m.edited ? " edited" : ""}" data-id="${esc(m.id)}" title="${esc(m.name)} (${esc(m.id)})">` +
+  const swatch = (m, pin) => `<button class="swatch${sel[kind] === m.id ? " on" : ""}${m.edited ? " edited" : ""}" data-id="${esc(m.id)}" title="${esc(m.name)} (${esc(m.id)})">` +
     (kind === "furn" ? `<span class="lbl" style="border-color:${m.color}">${esc(m.label)}</span>` : `<span class="chip" style="background:${m.color}"></span>`) +
     `${esc(m.name)}${kind === "furn" && (m.cx > 1 || m.cz > 1) ? ` <span class="link-badge" title="Links up with its neighbours into a custom shape (up to ${m.cz >= LIMIT_MAX || m.cx >= LIMIT_MAX ? "any length" : m.cx + "×" + m.cz})">⤢</span> <span class="muted">${m.cz >= LIMIT_MAX || m.cx >= LIMIT_MAX ? "∞" : m.cx + "×" + m.cz}</span>` : ""}${kind === "furn" && m.loot ? ` <span class="link-badge" title="Looted">👛</span>` : ""}` +
-    `${m.builtin ? "" : `<span class="del" data-del="${esc(m.id)}" title="Remove custom entry">×</span>`}` +
-    `<span class="edit" data-edit="${esc(m.id)}" title="Edit">✎</span></button>`)).join("")
+    `${m.builtin || pin ? "" : `<span class="del" data-del="${esc(m.id)}" title="Remove custom entry">×</span>`}` +
+    `<span class="edit" data-edit="${esc(m.id)}" title="Edit">✎</span></button>`;
+  // Styles and colours sit pinned at the top of the panel (Dan, 1.3). Furnishings show only the piece you picked and
+  // its options; the full list lives in the F menu, so a toaster doesn't bring up gun racks and couches.
+  const picked = kind === "furn" && rows.find(m => m.id === sel.furn);
+  const pinBox = rows.length ? `<div class="pinbox">${picked ? `<div class="pinlbl">Selected</div>` + swatch(picked) : ""}` +
+    styleRow + winRow + rainRow + lootRow + finRow + bedRow + rugRow + `</div>` : "";
+  const furnHint = `<div class="muted" style="grid-column:1/-1">${picked ? "Press <kbd>F</kbd> or the cube in the dock to pick another furnishing." : "Press <kbd>F</kbd> or the cube in the dock to pick a furnishing."} <kbd>+ Custom</kbd> makes your own, or <kbd>✎</kbd> then Clone on any piece.</div>`;
+  $("palGrid").innerHTML = kind === "furn" ? pinBox + furnHint
+    : rows.length ? pinBox + rows.map(m => header(m) + (hiddenIn(m) ? "" : swatch(m))).join("")
     : kind === "boundary" ? `<div class="muted" style="grid-column:1/-1">Room edge is an invisible wall. It splits one open space into rooms, so labels and the room cut-away treat each side as its own room. It shows as a dashed line here and costs nothing.</div>`
     : `<div class="muted" style="grid-column:1/-1">Erase removes walls near the pointer, otherwise the furnishing, stairs or floor under it.</div>`;
-  if (kind === "furn" && !list.some(m => groupOf(m) === CUSTOM_GROUP))
-    $("palGrid").insertAdjacentHTML("beforeend", groupHead(CUSTOM_GROUP, 0, "pghead") + (collapsed.has(CUSTOM_GROUP) ? "" :
-      `<div class="muted" style="grid-column:1/-1">Your own buildings go here. Use + Custom, or ✎ then Clone on any piece.</div>`));
   $("btnAddCustom").hidden = kind === "erase";
   renderTally();
 }
@@ -3864,7 +4231,7 @@ function renderTally() {
   const bump = (id, what, n = 1) => { const m = mats.get(id) || {}; m[what] = (m[what] || 0) + n; mats.set(id, m); };
   for (const L of plan.levels.values()) {
     for (const v of L.cells.values()) bump(v.mat || "", "floor");
-    for (const v of L.edges.values()) if (v.part !== 1 && v.kind !== "boundary") bump(v.mat || "", v.kind);   // a gate counts once; room edges are free
+    for (const v of L.edges.values()) if (!v.part && v.kind !== "boundary") bump(v.mat || "", v.kind);   // a gate counts once; room edges are free
     for (const v of L.stairs.values()) bump(v.mat || "", "stairs");
     for (const [k, v] of L.furn) { if (v.anchor && v.anchor !== k) continue; for (const id of [...furnStack(v), ...(v.upper ? [v.upper] : []), ...(v.sink ? ["sink"] : [])]) furn.set(id, (furn.get(id) || 0) + 1); }
     for (const v of L.edges.values()) if (v.cur) furn.set("curtains", (furn.get("curtains") || 0) + 1);
@@ -3882,7 +4249,7 @@ function renderTally() {
   const need = new Map(), add = r => { for (const [k, n] of Object.entries(r || {})) need.set(k, (need.get(k) || 0) + n); };
   for (const L of plan.levels.values()) {
     for (const v of L.cells.values()) add(matById(v.mat)?.recipe?.floor);
-    for (const v of L.edges.values()) if (v.part !== 1) add(matById(v.mat)?.recipe?.[v.kind]);
+    for (const v of L.edges.values()) if (!v.part) add(matById(v.mat)?.recipe?.[v.kind]);
     for (const v of L.stairs.values()) add(matById(v.mat)?.recipe?.stairs);
     for (const [k, v] of L.furn) { if (v.anchor && v.anchor !== k) continue; for (const id of [...furnStack(v), ...(v.upper ? [v.upper] : [])]) add(furnById(id)?.recipe); }
   }
@@ -3895,9 +4262,12 @@ function renderTally() {
   $("tally").innerHTML = rows.join("");
 }
 $("palGrid").addEventListener("input", e => { const k = e.target.dataset?.cc; if (k) { setTrio({ ...ctrSel, [k]: e.target.value }); requestRender(); } });
-$("palGrid").addEventListener("change", e => { if (e.target.dataset?.cc) syncUI(); if (e.target.matches?.("[data-bedpick]")) setBedCol(e.target.value.toLowerCase()); if (e.target.matches?.("[data-winpick]")) setWinCol(e.target.value.toLowerCase());
+$("palGrid").addEventListener("change", e => { if (e.target.dataset?.cc) syncUI(); if (e.target.matches?.("[data-bedpick]")) setBedCol(e.target.value.toLowerCase()); if (e.target.matches?.("[data-winpick]")) setWinCol(e.target.value.toLowerCase()); if (e.target.matches?.("[data-paintpick]")) setPaint(e.target.value.toLowerCase());
   const rk = e.target.dataset?.rug; if (rk) { rugSel = { ...rugSel, [rk]: e.target.value.toLowerCase() }; try { lsSet("zp-rug", JSON.stringify(rugSel)); } catch {} syncUI(); requestRender(); } });
 $("palGrid").onclick = e => {
+  const pb = e.target.closest("[data-paint]");
+  if (pb) { setPaint(pb.dataset.paint); return; }
+  if (e.target.closest("[data-paintpick]")) return;
   const fa = e.target.closest("[data-foldall]");
   if (fa) { setAllGroups(fa.dataset.foldall === "1"); renderPalette(); if (!$("furnFly").hidden) renderFurnMenu(); return; }
   const gh = e.target.closest("[data-grp]");
@@ -3951,7 +4321,15 @@ function openCustomForm(show, editId = null) {
   $("cfLabel").value = m?.label || ""; $("cfLabel").dataset.touched = m ? "1" : "";
   $("cfCX").value = m?.cx || 1; $("cfCZ").value = m?.cz || 1; $("cfHalf").checked = !!m?.half; $("cfSurface").checked = !!m?.surface; $("cfCounter").checked = !!m?.counter;
   $("cfSW").value = m?.size?.[0] || 1; $("cfSD").value = m?.size?.[1] || 1;
-  $("cfShape").innerHTML = SHAPES.map(sh => `<option value="${sh}">${SHAPE_NAMES[sh]}</option>`).join(""); $("cfShape").value = m?.shape || "box";
+  // Looks like: every built-in piece with a model of its own, by group (a labelled box otherwise)
+  const looks = DEFAULT_FURNISHINGS.filter(d => d.shape && d.shape !== "box" && !d.legacy && !d.loot);
+  $("cfShape").innerHTML = `<option value="box">Labelled box</option>` + GROUP_ORDER.map(g => { const r = looks.filter(d => groupOf(d) === g);
+    return r.length ? `<optgroup label="${esc(g)}">${r.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  $("cfShape").value = m?.mesh && looks.some(d => d.id === m.mesh) ? m.mesh : m?.builtin && looks.some(d => d.id === m.id) ? m.id
+    : (m?.shape && looks.find(d => d.shape === m.shape)?.id) || "box";
+  $("cfH").value = +(m?.h || 0.9).toFixed(2);
+  $("cfShape").onchange = () => { const b = DEFAULT_FURNISHINGS.find(d => d.id === $("cfShape").value); if (!b) return;   // take the look's height and size as a start
+    $("cfH").value = +(b.h || 0.9).toFixed(2); $("cfSW").value = b.size?.[0] || 1; $("cfSD").value = b.size?.[1] || 1; };
   $("cfRecipe").value = formatRecipe(m?.recipe, kind !== "furn");
   $("cfGroup").innerHTML = GROUPS.map(g => `<option>${g}</option>`).join(""); $("cfGroup").value = m ? groupOf(m) : CUSTOM_GROUP;
   $("cfTags").value = (m?.tags || []).join(", ");
@@ -3965,9 +4343,14 @@ function formValues() {
   return kind === "furn"
     ? { name, label: ($("cfLabel").value || name).slice(0, 4).toUpperCase(), color: $("cfColor").value,
         cx: clampLimit($("cfCX").value), cz: clampLimit($("cfCZ").value), half: $("cfHalf").checked, surface: $("cfSurface").checked, counter: $("cfCounter").checked, ...sizeVal(),
-        ...($("cfShape").value !== "box" ? { shape: $("cfShape").value } : {}), group: $("cfGroup").value, tags: $("cfTags").value.split(",").map(t => t.trim()).map(t => GROUPS.find(g => g.toLowerCase() === t.toLowerCase())).filter(g => g && g !== $("cfGroup").value), ...(parseRecipe($("cfRecipe").value, false) ? { recipe: parseRecipe($("cfRecipe").value, false) } : {}) }
+        ...meshVal(), h: Math.max(0.05, Math.min(3, +$("cfH").value || 0.9)), group: $("cfGroup").value, tags: $("cfTags").value.split(",").map(t => t.trim()).map(t => GROUPS.find(g => g.toLowerCase() === t.toLowerCase())).filter(g => g && g !== $("cfGroup").value), ...(parseRecipe($("cfRecipe").value, false) ? { recipe: parseRecipe($("cfRecipe").value, false) } : {}) }
     : { name, color: $("cfColor").value, floor: $("cfFloor").checked, walls: $("cfWalls").checked, pattern: $("cfPattern").value, glass: $("cfGlass").checked,
         ...(parseRecipe($("cfRecipe").value, true) ? { recipe: parseRecipe($("cfRecipe").value, true) } : {}) };
+}
+// The look picked in the form: a built-in piece's model, or none (a labelled box).
+function meshVal() {
+  const b = DEFAULT_FURNISHINGS.find(d => d.id === $("cfShape").value);
+  return b ? { shape: b.shape, mesh: b.id } : { shape: undefined, mesh: undefined };
 }
 // Adds a new custom entry from the form; returns false (with a message) if it can't.
 function sizeVal() {
@@ -3989,7 +4372,7 @@ $("cfClone").onclick = () => {
   const vals = formValues(), base = entryById(editingId);
   // A clone keeps the form's settings; if the name is unchanged it becomes "<name> copy".
   if (base && slug(vals.name) === base.id) vals.name = `${vals.name} copy`;
-  if (base && kind === "furn") { if (base.h) vals.h = base.h; vals.group = CUSTOM_GROUP; if (base.selfStack) vals.selfStack = true; }
+  if (base && kind === "furn") { vals.group = CUSTOM_GROUP; if (base.selfStack) vals.selfStack = true; }
   let n = 2; const stem = vals.name;
   while ((kind === "furn" ? allFurnishings() : allMaterials()).some(m => m.id === slug(vals.name))) vals.name = `${stem} ${n++}`;
   if (addCustom(vals)) { const id = slug(vals.name); save(); syncUI(); requestRender(); openCustomForm(true, id); }
@@ -4237,7 +4620,7 @@ function renderFurnMenu() {
   $("furnList").innerHTML = html + (last !== null ? "</div>" : "");
 }
 function openFurnMenu() {
-  if (!$("furnFly").hidden) return closeFurnMenu();
+  if (!$("furnFly").hidden && !catPinned) return closeFurnMenu();
   if (kind === "erase") { eraseKind = "furn"; } else kind = "furn";
   openCustomForm(false); syncUI(); requestRender();
   renderFurnMenu();
@@ -4256,7 +4639,19 @@ function placeFurnMenu() {
 }
 new ResizeObserver(placeFurnMenu).observe($("furnFly"));
 addEventListener("resize", placeFurnMenu);
-function closeFurnMenu() { $("furnFilter").blur(); $("furnFly").hidden = true; document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "false"); }
+// Catalog (Dan, 1.3): with furnishings picked, the dock button beside the cube pins the menu open. A pinned menu stays
+// through picks and clicks elsewhere, closes while another kind is picked and comes back with furnishings.
+var catPinned = lsGet("zp-catpin") === "1";
+function setCatPin(on) { catPinned = on; try { lsSet("zp-catpin", on ? "1" : "0"); } catch {} if (on) showFurnMenu(); else closeFurnMenu(true); syncCatalog(); }
+function showFurnMenu() { if (!$("furnFly").hidden) return; renderFurnMenu(); $("furnFly").hidden = false; placeFurnMenu();
+  document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "true"); }
+function syncCatalog() {
+  const b = $("btnCatalog"), furnUp = kind === "furn" || (kind === "erase" && eraseKind === "furn");
+  b.hidden = !furnUp; b.classList.toggle("on", catPinned); b.setAttribute("aria-pressed", String(catPinned));
+  if (catPinned && furnUp) showFurnMenu(); else if (catPinned && !$("furnFly").hidden) closeFurnMenu(true);
+}
+$("btnCatalog").onclick = () => setCatPin(!catPinned);
+function closeFurnMenu(force) { if (catPinned && !force && (kind === "furn" || kind === "erase")) { $("furnFilter").blur(); return; } $("furnFilter").blur(); $("furnFly").hidden = true; document.querySelector('#dock [data-kind="furn"]').setAttribute("aria-expanded", "false"); }
 $("furnFly").onclick = e => {
   const fa = e.target.closest("[data-foldall]");
   if (fa) { setAllGroups(fa.dataset.foldall === "1"); renderFurnMenu(); renderPalette(); return; }
@@ -4265,7 +4660,7 @@ $("furnFly").onclick = e => {
   const b = e.target.closest("[data-fid]"); if (!b) return;
   if (kind === "erase") eraseSel = b.dataset.fid || null; else sel.furn = b.dataset.fid;
   closeFurnMenu(); syncUI(); requestRender();
-  $("palGrid").querySelector(".swatch.on")?.scrollIntoView({ block: "nearest" });   // and the side panel shows it
+  $("palGrid").querySelector(":scope > .swatch.on")?.scrollIntoView({ block: "nearest" });   // and the side panel shows it
 };
 $("furnFilter").oninput = () => renderFurnMenu();
 $("furnFilter").onkeydown = e => {
@@ -4352,7 +4747,7 @@ $("chkCenter").onchange = requestRender;
 // back to the same file. Elsewhere it falls back to a download with a name you choose.
 const canPick = "showSaveFilePicker" in window;
 const JSON_TYPES = [{ description: "Zomboid plan", accept: { "application/json": [".json"] } }];
-let fileHandle = null, fileName = "zomboid-plan.json", dirty = false;
+let fileHandle = null, fileName = "zomboid-plan.json", dirty = false, dirtySince = 0;
 function setFile(name, handle) {
   fileName = name || fileName; fileHandle = handle || null; dirty = false; showFile();
 }
@@ -4362,6 +4757,7 @@ function showFile() {
   $("fileLabel").textContent = "File: " + (named ? fileName : "not saved yet") + (dirty ? " (changed)" : "");
   $("hdrSave").hidden = !(named || dirty); $("hdrDownload").hidden = !dirty;
   $("hdrSave").classList.toggle("on", dirty);
+  checkSaveNag();
 }
 const planText = () => JSON.stringify(serialize(plan), null, 2);
 async function writeTo(handle) {
@@ -4391,8 +4787,11 @@ async function saveFile() {
   catch (err) { toast("Save failed: " + err.message); }
 }
 function loadText(text, name, handle) {
-  const next = deserialize(JSON.parse(text));
-  checkpoint(); plan = next; level = 0; save(); setFile(name, handle); syncUI(); fit(); requestRender();
+  const go = () => { const next = deserialize(JSON.parse(text));
+    checkpoint(); plan = next; level = 0; save(); setFile(name, handle); syncUI(); fit(); requestRender(); if (typeof openStart === "function") openStart(false); };
+  if (text.length < 200000) return go();
+  showLoading(true);                                 // a big plan: the loading screen and a tip while it opens (1.3)
+  setTimeout(() => { try { go(); } catch (err) { toast("Open failed: " + err.message); } showLoading(false); }, 60);
 }
 async function openFile() {
   if (!("showOpenFilePicker" in window)) return $("fileIn").click();
@@ -4423,13 +4822,18 @@ $("fileIn").onchange = async e => {
 };
 showFile();
 // 4 stays Erase so existing habits keep working; the new pieces take 5-8.
-const KIND_KEYS = { "1": "floor", "2": "wall", "3": "door", "4": "window", "5": "halfwall", "6": "railing", "7": "gate", "8": "stairs", "9": "boundary" };
+const KIND_KEYS = { "0": "paint", "1": "floor", "2": "wall", "3": "door", "4": "window", "5": "halfwall", "6": "railing", "7": "gate", "8": "stairs", "9": "boundary" };
 const TOOL_KEYS = { b: "brush", l: "line", t: "rect", g: "fill" };
 const PAN_STEP = 60, PAN_KEYS = { ArrowLeft: [PAN_STEP, 0], ArrowRight: [-PAN_STEP, 0], ArrowUp: [0, PAN_STEP], ArrowDown: [0, -PAN_STEP] };
 addEventListener("keydown", e => {
   const mod = e.ctrlKey || e.metaKey, kk = e.key.toLowerCase();
   if (mod && kk === "s") { e.preventDefault(); e.shiftKey ? saveAs() : saveFile(); return; }
   if (mod && kk === "o") { e.preventDefault(); openFile(); return; }
+  if (tourOn()) {                                    // the tour: Esc skips it; while a step only explains, the arrows and Enter step through
+    if (e.key === "Escape") { e.preventDefault(); endTour(true); return; }
+    if (!TOUR[tourI].pass) { if (e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); tourGo(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); tourGo(-1); } return; }
+  }
+  if (!$("startModal").hidden) { if (e.key === "Escape") openStart(false); return; }   // no hotkeys behind the start screen
   if (rz) { if (e.key === "Escape") closeResize(false); else if (e.key === "Enter") { e.preventDefault(); closeResize(true); } return; }
   if (!$("setModal").hidden) { if (e.key === "Escape") openSettings(false); return; }   // no hotkeys behind the settings modal
   if (cfOpen()) { if (e.key === "Escape") openCustomForm(false); return; }
@@ -4628,7 +5032,8 @@ function renderBlueprint(lv) {
       g.lineCap = "butt"; line(f0, f1, 6); g.strokeStyle = "#fff"; line(f0, f1, 3.6); g.strokeStyle = "#000"; line(f0, f1, 1);
     } else if (v.kind === "door") {                               // jambs, then the leaf and its swing into +x / +z
       line(0, JAMB_W, 6); line(1 - JAMB_W, 1, 6);
-      if (v.style !== "none") {                                   // an empty doorway shows its jambs only
+      if (/^garage/.test(v.style || "")) line(0, 1, 1.4, [6, 3]);   // garage door: a dashed line across the opening
+      else if (v.style !== "none") {                              // an empty doorway shows its jambs only
         const [hx, hy] = at(JAMB_W), r = (1 - 2 * JAMB_W) * S;   // swing side: +z for "x" doors, +x for "z" doors (my pick)
         const px = d === "x" ? 0 : 1, py = d === "x" ? 1 : 0;
         g.lineCap = "butt"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + px * r, hy + py * r); g.stroke();
@@ -4690,11 +5095,160 @@ $("catFile").onchange = async e => {
 };
 $("btnExportPrint").onclick = () => exportAll(renderBlueprint, "-blueprint");
 
+// ---- Loading screen, start screen and tour (Dan, 1.3) ----------------
+function showLoading(on) {
+  const el = $("loading");
+  if (on) { $("loadTip").innerHTML = "<b>Tip:</b> " + ZP_TIPS[Math.floor(Math.random() * ZP_TIPS.length)]; el.hidden = false; el.classList.remove("gone"); }
+  else { el.classList.add("gone"); clearTimeout(el._t); el._t = setTimeout(() => { if (el.classList.contains("gone")) el.hidden = true; }, 400); }
+}
+const hasBuild = () => [...plan.levels.values()].some(L => L.cells.size || L.edges.size || L.furn.size || L.stairs.size);
+// Start screen: an empty map behind a card with "start from scratch" (X × Z), "open a plan", and × to just build.
+function openStart(on) {
+  if (!on && $("startModal").hidden) return;
+  if (on) { $("startW").value = plan.w; $("startD").value = plan.d; $("startTip").innerHTML = "<b>Tip:</b> " + ZP_TIPS[Math.floor(Math.random() * ZP_TIPS.length)]; }
+  showModal($("startModal"), on);
+  if (on) setTimeout(() => $("startNew").focus(), 50);
+}
+$("startX").onclick = () => openStart(false);
+$("startModal").addEventListener("pointerdown", e => { if (e.target === $("startModal")) openStart(false); });
+$("startNew").onclick = () => {
+  const w = Math.max(1, Math.min(200, $("startW").value | 0 || 20)), d = Math.max(1, Math.min(200, $("startD").value | 0 || 20));
+  if (hasBuild()) checkpoint();                      // undo brings the old plan back
+  plan = createPlan(w, d); level = 0; save(); setFile("zomboid-plan.json", null); dirty = false; showFile();
+  openStart(false); syncUI(); fit(); requestRender();
+};
+for (const id of ["startW", "startD"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("startNew").click(); } });
+$("startOpen").onclick = () => openFile();
+$("startTour").onclick = () => { openStart(false); startTour(); };
+$("btnStartScreen").onclick = () => { openSettings(false); openStart(true); };
+// The tour: dims everything but the part it is talking about, one thing at a time. Steps marked pass let
+// you use the page (the dimming lets clicks through) and move on by themselves once you've done the thing.
+// Anything built during the tour is put back the way it was at the end.
+const fur = () => [...plan.levels.values()].reduce((n, L) => n + L.furn.size, 0);
+const dockPart = i => document.querySelectorAll("#dock .dgroup")[i];
+const mapArea = () => { const d = $("dock").getBoundingClientRect(), right = palShut() ? innerWidth - 12 : $("palette").getBoundingClientRect().left - 8;
+  return { left: d.right + 10, top: 56, right, bottom: innerHeight - 34 }; };
+const TOUR = [
+  { t: "Welcome", x: `This planner lets you lay out a Project Zomboid base, tile by tile, before you build it in game. The tour shows one thing at a time and takes about two minutes. Whatever you build during it is cleared at the end.` },
+  { t: "Your toolbox", el: () => $("dock"), x: `Everything you build with lives in this dock. Drag the striped grip to move it, and use <kbd>−</kbd> <kbd>+</kbd> to resize it.` },
+  { t: "How you lay things down", el: () => dockPart(0), x: `<kbd>B</kbd> Brush places one at a time, or drag to paint. <kbd>L</kbd> Line and <kbd>T</kbd> Rectangle drag out runs and boxes. <kbd>G</kbd> Fill shows up for floors and wall paint.` },
+  { t: "What you build", el: () => dockPart(2), x: `Floors, walls, doors, windows, half walls, fences, gates, stairs, room edges, wall paint and furnishings. The keys <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> pick them.` },
+  { t: "Try it: lay a floor", el: mapArea, pass: true, go: () => { setKind("floor"); tool = "brush"; syncUI(); }, mark: () => [...plan.levels.values()].reduce((n, L) => n + L.cells.size, 0),
+    x: `Floor is picked. Drag across the grid to lay some floor. <span class="tdo">The tour moves on when you do.</span>` },
+  { t: "Try it: put up a wall", el: mapArea, pass: true, go: () => { setKind("wall"); tool = "line"; syncUI(); }, mark: () => [...plan.levels.values()].reduce((n, L) => n + L.edges.size, 0),
+    x: `Wall and Line are picked. Walls sit on the lines between tiles: drag along a grid line. <kbd>R</kbd> switches between the two directions. <span class="tdo">The tour moves on when you do.</span>` },
+  { t: "The palette", el: () => $("palette"), go: () => { if (palShut()) showPalette(true); }, leave: () => { if (palMode !== "pinned") showPalette(false); },
+    x: `Pick the material for the tool you're using, and its styles and colours. For furnishings it shows only the piece you picked and its options. <kbd>✎</kbd> edits an entry, <kbd>+ Custom</kbd> makes your own. The tab on its left (or <kbd>P</kbd>) pins, peeks or hides it.` },
+  { t: "Try it: furnish", el: mapArea, pass: true, go: () => { tool = "brush"; setKind("furn"); syncUI(); }, mark: fur,
+    x: `Press <kbd>F</kbd> (or the cube in the dock) for every furnishing by room. Pick one, then click a tile. <kbd>R</kbd> turns it first. The magazine beside the cube pins this menu open. <span class="tdo">The tour moves on when you place one.</span>` },
+  { t: "Build or erase", el: () => dockPart(1), x: `<kbd>E</kbd> switches between building and erasing. While erasing, pick a kind (say, Wall) to erase only that.` },
+  { t: "Direction", el: () => $("btnOrient"), x: `<kbd>R</kbd> turns what you're placing. <kbd>Shift</kbd>+<kbd>R</kbd> turns furniture the other way.` },
+  { t: "Floors", el: () => dockPart(4), x: `Go up and down floors here, or with <kbd>PageUp</kbd> <kbd>PageDown</kbd>, or <kbd>Ctrl</kbd>/<kbd>Shift</kbd> + mouse wheel. Floors below show faded under the one you're on.` },
+  { t: "Undo and redo", el: () => dockPart(5), x: `<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes.` },
+  { t: "Handy mouse moves", el: mapArea, x: `Right-click a room to name it. Middle-click picks up whatever is under the pointer, ready to place again. Middle or right drag pans, the wheel zooms. Hold <kbd>Shift</kbd> to drop the walls low.` },
+  { t: "Your files", el: () => $("topbar"), x: `Open and save plans, download a copy, and get blueprints of every floor. Plans are files you keep; the browser only remembers the one you had open last.` },
+  { t: "Pictures and blueprints", el: () => $("hdrBlueprint"), x: `This button downloads a black and white blueprint of every floor. Options › Export also makes floor pictures in this view, and adds your build's name, your name and a link bar if you want them.` },
+  { t: "Save as you go", el: () => $("hdrSave") && !$("hdrSave").hidden ? $("hdrSave") : $("topbar"), x: `<kbd>Ctrl</kbd>+<kbd>S</kbd> saves your plan to a file. If you go a while without saving, a disc pops up over the map: yellow when it's time, red when it's well past. Set how often (or turn it off) in Options › Interface.` },
+  { t: "Options", el: () => $("btnSettings"), x: `Map size, view settings, mods, exports and storage all live here. You can take this tour again from Options › Interface.` },
+  { t: "Every key, any time", el: () => $("tipsBtn"), x: `Forget a key? The <kbd>i</kbd> button lists every control.` },
+  { t: "That's it", x: `You're ready. Close this and the start screen lets you begin a new map or open a plan.` },
+];
+let tourI = -1, tourSnap = null, tourUndo = 0, tourMark = 0, tourPoll = 0;
+const tourOn = () => tourI >= 0;
+function startTour() {
+  if (tourOn()) return;
+  openStart(false); openSettings(false); openCustomForm(false); closeFurnMenu();
+  tourSnap = JSON.stringify(serialize(plan)); tourUndo = undo.length;
+  tourI = 0; $("tour").hidden = false; $("tourCard").hidden = false; $("tourSeen").checked = lsGet("zp-tour") === "1";
+  showTourStep();
+}
+function endTour(skipped) {
+  if (!tourOn()) return;
+  TOUR[tourI].leave?.(); clearInterval(tourPoll);
+  if (skipped) $("tourSeen").checked = true;          // Skip counts as seen (Dan)
+  setTourSeen($("tourSeen").checked || tourI === TOUR.length - 1);
+  tourI = -1; $("tour").hidden = true; $("tourCard").hidden = true; closeFurnMenu();
+  plan = deserialize(JSON.parse(tourSnap)); undo.length = Math.min(undo.length, tourUndo); redo.length = 0;   // practice goes away
+  level = 0; tool = "brush"; kind = "wall"; save(); dirty = false; showFile(); syncUI(); requestRender();
+  if (!hasBuild()) openStart(true);
+}
+function setTourSeen(on) { if (on) lsSet("zp-tour", "1"); else lsDel("zp-tour"); $("chkTourSeen").checked = on; }
+function tourGo(dir) {
+  const n = tourI + dir;
+  if (n >= TOUR.length) return endTour(false);
+  if (n < 0) return;
+  TOUR[tourI].leave?.(); tourI = n; showTourStep();
+}
+function showTourStep() {
+  const st = TOUR[tourI]; clearInterval(tourPoll);
+  st.go?.();
+  $("tourHead").textContent = st.t; $("tourText").innerHTML = st.x;
+  $("tourStep").textContent = `${tourI + 1} / ${TOUR.length}`;
+  $("tourBack").hidden = tourI === 0; $("tourNext").textContent = tourI === TOUR.length - 1 ? "Finish" : st.pass ? "Skip step" : "Next";
+  $("tourSkip").hidden = tourI === TOUR.length - 1;
+  $("tour").classList.toggle("pass", !!st.pass);
+  if (st.mark) { tourMark = st.mark(); tourPoll = setInterval(() => { if (tourOn() && TOUR[tourI] === st && st.mark() > tourMark && !stroke) {
+    clearInterval(tourPoll); $("tourNext").textContent = "Nice! ✓"; setTimeout(() => { if (TOUR[tourI] === st) tourGo(1); }, 700); } }, 250); }
+  placeTour();
+  setTimeout(() => $("tourNext").focus({ preventScroll: true }), 30);
+}
+function placeTour() {
+  if (!tourOn()) return;
+  const st = TOUR[tourI], el = st.el?.(), W = innerWidth, H = innerHeight, pad = 6;
+  let r = null;
+  if (el) { const b = el instanceof Element ? el.getBoundingClientRect() : el; r = { left: b.left - pad, top: b.top - pad, right: b.right + pad, bottom: b.bottom + pad }; }
+  const [top, bottom, left, right, ring] = [...$("tour").children];
+  const set = (e, x, y, w, h) => Object.assign(e.style, { left: x + "px", top: y + "px", width: Math.max(0, w) + "px", height: Math.max(0, h) + "px" });
+  if (!r) { set(top, 0, 0, W, H); set(bottom, 0, H, W, 0); set(left, 0, 0, 0, 0); set(right, 0, 0, 0, 0); ring.hidden = true; }
+  else {
+    set(top, 0, 0, W, r.top); set(bottom, 0, r.bottom, W, H - r.bottom); set(left, 0, r.top, r.left, r.bottom - r.top); set(right, r.right, r.top, W - r.right, r.bottom - r.top);
+    ring.hidden = false; set(ring, r.left, r.top, r.right - r.left, r.bottom - r.top);
+  }
+  const card = $("tourCard"), cw = card.offsetWidth, ch = card.offsetHeight, g = 14;
+  let x, y;
+  if (!r) { x = (W - cw) / 2; y = (H - ch) / 2; }
+  else if (st.pass || r.right - r.left > W * 0.5) { x = (r.left + r.right - cw) / 2; y = r.top + 12; }   // a big area: the card sits inside it, at the top
+  else if (r.right + g + cw < W) { x = r.right + g; y = r.top; }
+  else if (r.left - g - cw > 0) { x = r.left - g - cw; y = r.top; }
+  else { x = (r.left + r.right - cw) / 2; y = r.bottom + g + ch < H ? r.bottom + g : r.top - g - ch; }
+  card.style.left = Math.max(10, Math.min(W - cw - 10, x)) + "px"; card.style.top = Math.max(10, Math.min(H - ch - 10, y)) + "px";
+}
+$("tourNext").onclick = () => tourGo(1);
+$("tourBack").onclick = () => tourGo(-1);
+$("tourSkip").onclick = () => endTour(true);
+$("tourSeen").onchange = () => setTourSeen($("tourSeen").checked);
+$("btnTour").onclick = () => { openSettings(false); startTour(); };
+$("chkTourSeen").checked = lsGet("zp-tour") === "1";
+$("chkTourSeen").onchange = () => setTourSeen($("chkTourSeen").checked);
+addEventListener("resize", placeTour);
+// ---- Save reminder (Dan, 1.3) -------------------------------------
+// Once the plan has had unsaved changes for the minutes set in Options › Interface, a small pill pops up over the
+// map: the disc glows yellow, then red at twice the time. Click it to save; × hides it until the next step.
+var nagSnooze = 0;
+function checkSaveNag() {
+  const el = $("saveNag"), box = $("chkSaveNag"); if (!el || !box) return;
+  const mins = Math.min(240, Math.max(1, Math.round(+$("inSaveMins").value) || 10)), ms = mins * 60000, age = Date.now() - dirtySince;
+  const show = box.checked && dirty && dirtySince && age >= ms && Date.now() >= nagSnooze && !tourOn() && $("startModal").hidden;
+  el.hidden = !show; if (!show) return;
+  const late = age >= 2 * ms, n = Math.floor(age / 60000);
+  el.classList.toggle("late", late);
+  $("saveNagTxt").textContent = `Unsaved changes for ${n} minute${n === 1 ? "" : "s"}. Click to save.`;
+}
+$("saveNagGo").onclick = () => saveFile();
+$("saveNagX").onclick = () => { const ms = Math.max(1, +$("inSaveMins").value || 10) * 60000;
+  nagSnooze = Date.now() - dirtySince < 2 * ms ? dirtySince + 2 * ms : Date.now() + ms; checkSaveNag(); };
+$("chkSaveNag").addEventListener("change", checkSaveNag); $("inSaveMins").addEventListener("change", checkSaveNag);
+setInterval(checkSaveNag, 10000);
+
 // ---- Boot --------------------------------------------------------
 $("palette").classList.toggle("shut", palMode !== "pinned");
 resizeCanvas(); placePanel(); syncUI(); fit(); requestRender();
 // Debug hook for testing in the console; not used by the app itself.
-window.__planner = { renderIsoLevel, renderBlueprint, get plan() { return plan; }, serialize: () => serialize(plan), deserialize, cam, get cutSet() { return cutSet; } };
+window.__planner = { renderIsoLevel, renderBlueprint, get plan() { return plan; }, serialize: () => serialize(plan), deserialize, cam, get cutSet() { return cutSet; }, loadJSON: o => { plan = deserialize(o); level = 0; syncUI(); fit(); requestRender(); } };
+// First visit: the tour (unless it was seen or skipped), then the start screen when there's no plan yet.
+// With browser storage off, every visit starts fresh, so the tour doesn't push in each time.
+setTimeout(() => { showLoading(false);
+  if (storeOn && lsGet("zp-tour") !== "1") startTour(); else if (!hasBuild()) openStart(true); }, Math.max(0, 900 - performance.now()));
 }
 </script>
 </body>
